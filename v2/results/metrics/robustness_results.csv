@@ -1,0 +1,5 @@
+TestId,Check,Detail,Criterion,Pass
+RB-01a,Param variation (slow +10%),"Az OS 11.11%, settle 7.55 s, SSE 0.012/0.008 deg, Imax 5.00 A","OS <= 15%, settle <= 20 s, SSE <= 0.2 deg",1
+RB-01b,Param variation (fast -10%),"Az OS 7.57%, settle 7.28 s, SSE 0.010/0.007 deg, Imax 5.00 A","OS <= 15%, settle <= 20 s, SSE <= 0.2 deg",1
+RB-02,Encoder noise (sigma=0.05 deg),"True RMSE 0.0258/0.0162 deg, Imax 2.22 A","RMSE <= 0.5 deg, Imax <= 5.1 A",1
+RB-03,Wind gust step (2 -> 10 N*m),"Peak defl 2.09 deg, recover 10.35 s, SSE 0.0149/0.0073 deg, Imax 3.28 A","Recover <= 15 s, SSE <= 0.2 deg, Imax <= 5.1 A",1
