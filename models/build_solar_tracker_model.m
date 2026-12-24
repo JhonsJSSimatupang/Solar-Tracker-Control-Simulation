@@ -4,8 +4,14 @@ function modelPath = build_solar_tracker_model()
 % The generated model uses only standard Simulink blocks:
 %   target/measured angles -> PI controllers -> limited axis plants
 %
-% This is the Gate G3 baseline. Simscape Multibody and Simscape Electrical
-% can replace the axis plants later without changing the top-level interface.
+% This is the reduced-order baseline: PI controllers and linear axis plants,
+% fast enough for a 24-hour run. The detailed model in
+% models/solar_tracker_plant.slx replaces the axis plants with the explicit
+% DC-motor plant and a PID controller. Simscape Multibody is not used: the
+% axes are lumped rotational inertias.
+
+% AI-assisted: model construction script drafted with OpenCode/DeepSeek.
+% Reviewed and tested by Jhons on 2026-11-12.
 
 projectRoot = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(fullfile(projectRoot, 'src')));
@@ -61,6 +67,12 @@ wire_axis(modelName, 'Azimuth', 'AzimuthErrorSum', 'AzimuthController', ...
     'AzimuthPlant', 'AzimuthOutput', 'AzimuthError');
 wire_axis(modelName, 'Tilt', 'TiltErrorSum', 'TiltController', ...
     'TiltPlant', 'TiltOutput', 'TiltError');
+
+% Let the model run straight from the Simulink editor in a fresh session.
+set_param(modelName, 'InitFcn', sprintf('%s\n%s', ...
+    ['addpath(genpath(fullfile(fileparts(fileparts(' ...
+     'get_param(''solar_tracker'',''FileName''))),''src'')));'], ...
+    'if ~exist(''cfg'',''var''), cfg = project_config(); end'));
 
 save_system(modelName, modelPath);
 % Close the model after saving. Leaving it open and dirty blocks later

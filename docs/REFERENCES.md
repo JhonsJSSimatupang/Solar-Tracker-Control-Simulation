@@ -8,7 +8,7 @@ This document collects the references used throughout the project.
 
 ## Project and Program
 
-- [Milestone 1 — Official Project Research](references/MILESTONE_1_PROJECT_RESEARCH.md) (local summary of the official brief, requirements, and unknowns)
+- [Milestone 1 — Official Project Research](archive/MILESTONE_1_PROJECT_RESEARCH.md) (local summary of the official brief, requirements, and unknowns)
 - [MATLAB and Simulink Challenge Project Hub](https://github.com/mathworks/MATLAB-Simulink-Challenge-Project-Hub)
 - [Solar Tracker Control Simulation — Project 249](https://github.com/mathworks/MATLAB-Simulink-Challenge-Project-Hub/tree/main/projects/Solar%20Tracker%20Control%20Simulation)
 - [MathWorks Excellence in Innovation](https://www.mathworks.com/academia/student-challenge/mathworks-excellence-in-innovation-signup.html?tfa_1=Solar+Tracker+Control+Simulation&tfa_2=249)
@@ -27,6 +27,9 @@ This document collects the references used throughout the project.
 - National Renewable Energy Laboratory (NREL). *Rotation Angle for the Optimum Tracking of One-Axis Trackers*. [PDF](https://www.nrel.gov/docs/fy13osti/58891.pdf)
 - [NREL Solar Position Algorithm (SPA)](https://midcdmz.nrel.gov/spa/)
 - [NOAA Solar Position Calculator](https://gml.noaa.gov/grad/solcalc/azel.html)
+- J. Meeus. *Astronomical Algorithms*, 2nd ed., Willmann-Bell, 1998. Basis of the NOAA Solar Calculator equations used in `solar_position.m`.
+- A. B. Meinel and M. P. Meinel. *Applied Solar Energy: An Introduction*, Addison-Wesley, 1976. Clear-sky direct-beam transmission used in `clear_sky_irradiance.m`.
+- J. A. Duffie and W. A. Beckman. *Solar Engineering of Thermal Processes*, 4th ed., Wiley, 2013. Isotropic sky and ground-reflected terms used in `plane_of_array_irradiance.m`.
 
 ## Suggested Reading
 
@@ -42,3 +45,11 @@ This document collects the references used throughout the project.
 ---
 
 > Add new references in the appropriate section and keep the citation style consistent.
+
+## Motor data
+
+- maxon, *RE 40 Ø40 mm, graphite brushes, 150 Watt*, part number 148867, [product data](https://www.maxongroup.com/maxon/view/product/148867), read 2026-12-24. Marked by maxon as not recommended for new designs. Used in `src/initialization/project_config.m`.
+
+## Cloud model
+
+- F. Kasten and G. Czeplak, "Solar and terrestrial radiation dependent on the amount and type of cloud", *Solar Energy* 24 (1980), 177-189. Used in `src/energy/cloudy_sky_irradiance.m`.

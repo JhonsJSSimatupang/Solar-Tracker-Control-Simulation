@@ -4,6 +4,8 @@
 
 > **Purpose:** define how the project is planned, executed, reviewed, tested, and documented. This document is the team's working agreement and the checklist for the final submission.
 
+> **Archived internal record.** This document tracks how the project was planned and executed. It is kept for provenance; the evaluator-facing documents are listed in the [documentation table](../../README.md#-documentation).
+
 > **Current status (2026-11-09):** the dual-axis requirements baseline is
 > drafted, the solar-position/target-angle/axis-comparison/actuator-sizing/energy/
 > mode-logic unit tests pass (50/50), the Gate G2 preliminary sizing, the daily

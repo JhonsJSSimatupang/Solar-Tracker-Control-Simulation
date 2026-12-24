@@ -64,10 +64,10 @@ fixed = daily_energy_simulation(common{:}, ...
     'FixedTilt', options.fixedTilt);
 azimuth = daily_energy_simulation(common{:}, ...
     'Configuration', 'azimuth', 'FixedTilt', options.azimuthTilt, ...
-    'ActuatorParameters', actuatorParameters('azimuth'));
+    'ActuatorParameters', actuator_parameters('azimuth'));
 dual = daily_energy_simulation(common{:}, ...
     'Configuration', 'dual-axis', ...
-    'ActuatorParameters', actuatorParameters('dual'));
+    'ActuatorParameters', actuator_parameters('dual'));
 
 configuration = ["Fixed"; "Single-axis azimuth"; "Dual-axis"];
 tilt = [options.fixedTilt; options.azimuthTilt; NaN];
@@ -118,50 +118,12 @@ if options.writeFiles
     grid on;
     xlabel('Local time');
     ylabel('PV power (kW)');
-    title(sprintf('Daily PV power — %s', ...
+    title(sprintf('Daily PV power — %s (clear sky)', ...
         string(options.date, 'yyyy-MM-dd')));
     legend('Fixed 8°', 'Azimuth, tilt 43°', 'Dual-axis', ...
         'Location', 'northwest');
     exportgraphics(fig, fullfile(figuresDir, ...
         'daily_energy_comparison.png'), 'Resolution', 200);
     close(fig);
-end
-end
-
-% -------------------------------------------------------------------------
-
-function params = actuatorParameters(mode)
-% Build the actuator model from the project configuration. The fixed case has
-% no motors at all, and the single-axis case has no elevation motor, so the
-% gravity amplitude is zeroed rather than the axis removed: a zero disturbance
-% and a constant tilt give exactly zero elevation energy.
-cfg = project_config();
-
-params.azimuth.gearRatio = cfg.tracker.azimuth.gearRatio;
-params.azimuth.gearEfficiency = cfg.tracker.azimuth.gearEfficiency;
-params.azimuth.staticFriction = cfg.actuator.azimuth.staticFriction;
-params.azimuth.torqueConstant = cfg.actuator.azimuth.torqueConstant;
-params.azimuth.backEmfConstant = cfg.actuator.azimuth.backEmfConstant;
-params.azimuth.armatureResistance = ...
-    cfg.actuator.azimuth.armatureResistance;
-params.azimuth.ratedVoltage = cfg.actuator.azimuth.ratedVoltage;
-params.azimuth.currentLimit = cfg.actuator.azimuth.currentLimit;
-params.azimuth.disturbanceTorque = cfg.tracker.windMeanTorque;
-
-params.elevation.gearRatio = cfg.tracker.elevation.gearRatio;
-params.elevation.gearEfficiency = cfg.tracker.elevation.gearEfficiency;
-params.elevation.staticFriction = cfg.actuator.elevation.staticFriction;
-params.elevation.torqueConstant = cfg.actuator.elevation.torqueConstant;
-params.elevation.backEmfConstant = cfg.actuator.elevation.backEmfConstant;
-params.elevation.armatureResistance = ...
-    cfg.actuator.elevation.armatureResistance;
-params.elevation.ratedVoltage = cfg.actuator.elevation.ratedVoltage;
-params.elevation.currentLimit = cfg.actuator.elevation.currentLimit;
-params.elevation.gravityTorqueAmplitude = cfg.tracker.panel.mass * 9.81 ...
-    * cfg.tracker.panel.centerOfMassOffset;
-
-if strcmp(mode, 'azimuth')
-    params.elevation.gravityTorqueAmplitude = 0;
-    params.azimuth.disturbanceTorque = cfg.tracker.windMeanTorque;
 end
 end

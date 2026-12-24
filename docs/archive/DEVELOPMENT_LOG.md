@@ -2,6 +2,8 @@
 
 ## Solar Tracker Control Simulation
 
+> **Archived internal record.** This document tracks how the project was planned and executed. It is kept for provenance; the evaluator-facing documents are listed in the [documentation table](../../README.md#-documentation).
+
 ---
 
 This document records the activities, decisions, challenges, and progress throughout the development of the Capstone Project.
@@ -909,6 +911,150 @@ to the path once per session.
 #### Next Steps
 
 - Clean-clone verification (R-09) once the work is committed.
+- Record the submission video.
+
+---
+
+### November 13, 2026 — Entry Point as an Orchestrator
+
+**Status:** Completed
+
+#### Activities
+
+- [x] Rewrite `run_project` so one command runs every stage, not just the baseline
+- [x] Report each stage as PASS, FAIL, or SKIP and return the table as a third output
+- [x] Add `Profile` (`full`/`quick`) and `RebuildModels` (default `false`)
+- [x] Replace the silent "model missing" warning with a failing stage and a clear message
+- [x] Keep `run_steps`, `run_all_tests`, and `run_everything` as developer utilities
+- [x] Verify the tracked tree in a fresh folder with no `slprj`, no cache, no history
+- [x] Record the evidence in `docs/VERIFICATION_REPORT.md`
+- [x] Delete the two controller fields the reduced-order baseline never reads
+- [x] Label the energy figures and the report tables as clear-sky estimates
+- [x] Move the internal process records to `docs/archive/` and delete the scratch models and caches
+
+#### Progress
+
+The second review's highest-ranked finding was that `run_project` did not
+orchestrate the workflow: it ran the baseline model and stopped. That was
+accurate even though the plant validation already existed and passed, because a
+reviewer who follows the README never saw it.
+
+The entry point now runs eleven stages in order: environment, configuration,
+solar reference, model files, baseline simulation, results, plant
+verification, plant validation, daily energy, annual energy, and the unit
+suite. A failed stage is recorded, printed with the others, and ends the run
+with an error that names it; a missing product or model fails with an
+instruction instead of returning empty outputs.
+
+Two options were added. `Profile` selects `full` (all stages) or `quick`
+(environment, configuration, solar reference, baseline, plant), and
+`RebuildModels` defaults to `false` so that a run uses the committed `.slx`
+files and leaves them byte-identical. The two existing outputs are unchanged;
+the stage table is a third output.
+
+#### Challenges
+
+- The first draft passed a `deadband` name-value pair to `target_angles`, which
+  does not accept it, and a `datetime` vector to `timeseries`, which requires a
+  numeric time vector. Both failed immediately and were fixed; neither reached
+  a committed state.
+- `run_all_tests`, `run_everything`, and `run_steps` call `run_project` for its
+  metrics only, so they now pass `'Profile', 'quick'` and `'IncludePlant',
+  false`. Without that, each of them would repeat the plant and energy stages
+  it runs separately.
+- The whole file is a single function, so the stage log is threaded through
+  local helpers rather than kept in a nested function.
+- The review called `Kd` and `filterCoefficient` unused. A repository-wide grep
+  showed that `build_tracker_plant_model` assigns a local `c.Kd =
+  controller.plantKd`, so the plant does use a derivative; only the baseline
+  copies were dead, and only those were deleted.
+
+#### Decisions
+
+- Do not call `run_all_tests` from `run_project`. It repeats the plant and
+  integration stages that just ran; the unit suite is called directly instead.
+- Write the stage report to `results/test-reports/`, which is already ignored
+  by git, so a default run does not dirty a clean clone.
+- Verify reproducibility by copying the tracked file set into an empty folder
+  rather than by cloning, because the commits are not pushed yet. The
+  limitation is stated in `docs/VERIFICATION_REPORT.md`.
+
+#### Results
+
+- Development tree: 11 of 11 stages pass in 244.2 s.
+- Fresh folder of the 60 tracked files: 11 of 11 stages pass in 231.9 s.
+- Both `.slx` files are byte-identical before and after both runs (`md5sum`).
+- Baseline metrics reproduce the committed CSV: 0.1866° and 0.0778° RMSE.
+- Plant validation: 14 of 14, settling 7.43 s and 7.18 s against 15 s.
+- Unit suite: 50 of 50.
+- Quick profile: 7 stages pass in 90.1 s, against 244.2 s for the full profile.
+- `run_everything`: 16 of 16 steps pass, exit 0, including the seven-stage
+  runner and both internal `run_project` calls.
+- After deleting `cfg.controller.*.Kd` and `.filterCoefficient`: the baseline
+  stage still passes with the same RMSE, and the unit suite is still 50 of 50.
+
+#### Next Steps
+
+- Push the commits and repeat the check with a real `git clone`.
+- Record the submission video.
+
+### November 12, 2026 — Response to an External Review
+
+**Status:** Completed
+
+#### Activities
+
+- [x] Check every finding against the code instead of applying it blindly
+- [x] Point the entry point at the Simscape plant as well as the baseline model
+- [x] Tighten the settling criterion to the requirement's 15 s and re-run
+- [x] Embed the result figures in the README, add Limitations and References
+- [x] Correct the stale requirement rows and the AI session count
+- [x] Remove the local absolute paths from the Word run guide
+
+#### Progress
+
+An external static review of the repository raised four classes of problem:
+stale statements in the documents, a mismatch between the settling criterion in
+the checklist (15 s) and in the code (20 s), an entry point that never ran the
+Simscape plant, and a Word guide that carried a local `D:\` path.
+
+Of these, the entry point was the one with real consequences. `run_project` now
+runs the closed-loop plant after the 24-hour reduced-order model and passes its
+14 checks, so a single command shows both halves of the brief. The plant
+validation is skipped deliberately in `run_all_tests`, `run_everything`, and
+`run_steps`, where it already runs as its own step.
+
+The criterion mismatch was fixed in the direction of the stricter number: the
+plant now has to settle within 15 s, which it already did at 7.43 s and 7.18 s.
+The tilt step stays at 45°, larger than the 20° step in FR-05, so the test is
+harder than the requirement rather than easier.
+
+#### Challenges
+
+- Two findings were wrong for the current tree. `DEF-006` (parameters declared
+  but never read) and `DEF-005` (bus voltage not limited) were already closed;
+  the checklist had not been updated. The fix was to correct the checklist, not
+  the code.
+- The review could not execute anything: its sandbox had no MATLAB, and its
+  clone was depth 1. Every runtime claim here therefore comes from this
+  machine, not from the review.
+- `cfg.paths.data` pointed at a `data/` folder that no longer exists. Nothing
+  read it, so it was removed rather than the folder being recreated.
+
+#### Decisions
+
+- Keep the plant inside `run_project` by default. The extra four minutes are
+  the point of the project; a caller that only wants the energy study can pass
+  `'IncludePlant', false`.
+- Keep the Word run guide, but replace the absolute path with a
+  `<your-clone>` placeholder so it is valid on another machine.
+- Do not delete the process documents (`WORKFLOW`, `PROJECT_PLAN`,
+  `DEVELOPMENT_LOG`). They are part of the evidence trail the brief asks for,
+  even if evaluators do not need them.
+
+#### Next Steps
+
+- Clean-clone verification (R-09).
 - Record the submission video.
 
 ---

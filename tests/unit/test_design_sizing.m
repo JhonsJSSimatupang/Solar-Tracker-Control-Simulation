@@ -4,7 +4,7 @@ classdef test_design_sizing < matlab.unittest.TestCase
     %   The expected values are the static worst-case sizing results for the
     %   preliminary parameters in PROJECT_CONFIG: 100:1 azimuth gear, 150:1
     %   elevation gear, 3.5 kg*m^2 tilt inertia, and 8.0 kg*m^2 azimuth
-    %   inertia.
+    %   inertia. The motor is the maxon RE 40 148867 (30.2 mN*m/A).
 
     % AI-assisted: test cases drafted with OpenCode/DeepSeek.
     % Reviewed and tested by Jhons on 2026-11-09.
@@ -25,7 +25,7 @@ classdef test_design_sizing < matlab.unittest.TestCase
                 'AbsTol', 1e-12);
             testCase.verifyEqual(a.motorTorque, ...
                 expectedOutputTorque / (100 * 0.7), 'RelTol', 1e-12);
-            testCase.verifyEqual(a.current, a.motorTorque / 0.05, ...
+            testCase.verifyEqual(a.current, a.motorTorque / 30.2e-3, ...
                 'RelTol', 1e-12);
         end
 
@@ -66,9 +66,9 @@ classdef test_design_sizing < matlab.unittest.TestCase
                 'RelTol', 1e-12);
             testCase.verifyEqual(sizing.elevation.outputTorque, 17.061, ...
                 'RelTol', 1e-9);
-            testCase.verifyEqual(sizing.azimuth.current, 3.257142857, ...
+            testCase.verifyEqual(sizing.azimuth.current, (11.4 / 70) / 30.2e-3, ...
                 'RelTol', 1e-9);
-            testCase.verifyEqual(sizing.elevation.current, 3.249714286, ...
+            testCase.verifyEqual(sizing.elevation.current, (17.061 / 105) / 30.2e-3, ...
                 'RelTol', 1e-9);
         end
 

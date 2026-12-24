@@ -22,7 +22,6 @@ cfg.projectVersion = '0.1.0';
 projectRoot = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 cfg.paths.root = projectRoot;
 cfg.paths.models = fullfile(projectRoot, 'models');
-cfg.paths.data = fullfile(projectRoot, 'data');
 cfg.paths.results = fullfile(projectRoot, 'results');
 cfg.paths.figures = fullfile(cfg.paths.results, 'figures');
 cfg.paths.metrics = fullfile(cfg.paths.results, 'metrics');
@@ -84,8 +83,8 @@ cfg.tracker.windMeanTorque = 0.2 * cfg.tracker.windDisturbanceTorque; % N*m
 % Controller gains (preliminary; tune at Gate G2/G3)
 cfg.controller.azimuth.Kp = 1.0;
 cfg.controller.azimuth.Ki = 0.1;
-cfg.controller.azimuth.Kd = 0.01;
-cfg.controller.azimuth.filterCoefficient = 100; % derivative filter, rad/s
+% The reduced-order baseline is PI. Its derivative term does not exist, so no
+% Kd or filter coefficient is declared here; the plant PID below has its own.
 cfg.controller.azimuth.outputMin = -24;         % V
 cfg.controller.azimuth.outputMax = 24;          % V
 % The drive can change the armature voltage within one control step, so the
@@ -93,46 +92,49 @@ cfg.controller.azimuth.outputMax = 24;          % V
 % delayed braking by about half a second and was the dominant cause of
 % overshoot on a 30 deg step.
 cfg.controller.azimuth.rateLimit = 2400;         % V/s
+% Ki was lowered from 0.3 to 0.2 for the RE 40 motor (azimuth step overshoot
+% 13.6 % before, 8.3 % after).
 % Gains tuned against the explicit DC-motor plant in
 % models/solar_tracker_plant.slx. The reduced-order baseline has a very
 % different voltage-to-angle gain, so it keeps the preliminary gains above.
 cfg.controller.azimuth.plantKp = 1.2;
-cfg.controller.azimuth.plantKi = 0.3;
+cfg.controller.azimuth.plantKi = 0.2;
 cfg.controller.azimuth.plantKd = 0.2;
 cfg.controller.azimuth.plantFilterCoefficient = 20; % rad/s
 
 cfg.controller.elevation.Kp = 1.0;
 cfg.controller.elevation.Ki = 0.1;
-cfg.controller.elevation.Kd = 0.01;
-cfg.controller.elevation.filterCoefficient = 100;
 cfg.controller.elevation.outputMin = -24;       % V
 cfg.controller.elevation.outputMax = 24;        % V
 cfg.controller.elevation.rateLimit = 2400;      % V/s
 cfg.controller.elevation.plantKp = 1.2;
-cfg.controller.elevation.plantKi = 0.3;
+cfg.controller.elevation.plantKi = 0.2;
 cfg.controller.elevation.plantKd = 0.2;
 cfg.controller.elevation.plantFilterCoefficient = 20; % rad/s
 
-% Actuator parameters (preliminary; replace with the selected motors)
-cfg.actuator.azimuth.ratedVoltage = 24;          % V
-cfg.actuator.azimuth.armatureResistance = 1.2;   % ohm
-cfg.actuator.azimuth.armatureInductance = 0.5e-3;% H
-cfg.actuator.azimuth.torqueConstant = 0.05;      % N*m/A
-cfg.actuator.azimuth.backEmfConstant = 0.05;     % V*s/rad
-cfg.actuator.azimuth.viscousFriction = 1e-4;     % N*m*s/rad, motor side
-cfg.actuator.azimuth.staticFriction = 0.01;      % N*m, motor side
-cfg.actuator.azimuth.currentLimit = 5;           % A
+% Actuator parameters from the maxon RE 40 datasheet, part number 148867
+% (24 V, 150 W, graphite brushes), "values at nominal voltage", read from
+% https://www.maxongroup.com/maxon/view/product/148867 on 2026-12-24. The same
+% motor drives both axes. maxon lists the part as not recommended for new
+% designs; the gear data and the friction of the gearbox remain assumptions.
+motor.partNumber = 'maxon RE 40 148867';
+motor.ratedVoltage = 24;                 % V, nominal voltage
+motor.armatureResistance = 0.299;        % ohm, terminal resistance
+motor.armatureInductance = 0.0824e-3;    % H, terminal inductance
+motor.torqueConstant = 30.2e-3;          % N*m/A
+motor.backEmfConstant = 60 / (2*pi*317); % V*s/rad, from 317 rpm/V
+motor.rotorInertia = 142e-7;             % kg*m^2, 142 g*cm^2
+motor.noLoadCurrent = 0.137;             % A
+motor.viscousFriction = 0;               % N*m*s/rad, not in the datasheet
+motor.staticFriction = ...               % N*m, torque of the no-load current
+    motor.torqueConstant * motor.noLoadCurrent;
+motor.currentLimit = 6;                  % A, max. continuous current
+
+cfg.actuator.azimuth = motor;
 cfg.actuator.azimuth.gearRatio = cfg.tracker.azimuth.gearRatio;
 cfg.actuator.azimuth.gearEfficiency = cfg.tracker.azimuth.gearEfficiency;
 
-cfg.actuator.elevation.ratedVoltage = 24;
-cfg.actuator.elevation.armatureResistance = 1.2;
-cfg.actuator.elevation.armatureInductance = 0.5e-3;
-cfg.actuator.elevation.torqueConstant = 0.05;
-cfg.actuator.elevation.backEmfConstant = 0.05;
-cfg.actuator.elevation.viscousFriction = 1e-4;
-cfg.actuator.elevation.staticFriction = 0.01;
-cfg.actuator.elevation.currentLimit = 5;
+cfg.actuator.elevation = motor;
 cfg.actuator.elevation.gearRatio = cfg.tracker.elevation.gearRatio;
 cfg.actuator.elevation.gearEfficiency = cfg.tracker.elevation.gearEfficiency;
 

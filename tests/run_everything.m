@@ -231,7 +231,9 @@ detail = sprintf('%d of %d checks pass', height(results), height(results));
 end
 
 function detail = localRunProject()
-[~, metrics] = run_project();
+% The plant was already validated above; run only the reduced-order model
+% here so the step does not repeat four minutes of Simscape work.
+[~, metrics] = run_project('IncludePlant', false, 'Profile', 'quick');
 detail = sprintf('azimuth RMSE %.4f deg, tilt RMSE %.4f deg', ...
     metrics.Value(1), metrics.Value(2));
 end

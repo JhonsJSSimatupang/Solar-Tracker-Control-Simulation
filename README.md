@@ -1,182 +1,202 @@
 # ☀️ Solar Tracker Control Simulation
 
-### Solar Tracking System Modeling and Control Simulation
+**A simulated solar tracker that computes where the sun is, turns a motor to face it, and proves it works.**
 
-[![Project](https://img.shields.io/badge/Project-Capstone-blue)](https://github.com/JhonsJSSimatupang/Solar-Tracker-Control-Simulation)
-[![Program](https://img.shields.io/badge/Program-MathWorks%20Excellence%20in%20Innovation-orange)](https://www.mathworks.com/academia/student-challenge/mathworks-excellence-in-innovation-signup.html?tfa_1=Solar+Tracker+Control+Simulation&tfa_2=249)
-[![MATLAB](https://img.shields.io/badge/MATLAB-Modeling-orange?logo=mathworks&logoColor=white)](https://www.mathworks.com/products/matlab.html)
-[![Simulink](https://img.shields.io/badge/Simulink-Simulation-0076A8?logo=mathworks&logoColor=white)](https://www.mathworks.com/products/simulink.html)
+[![Program](https://img.shields.io/badge/MathWorks%20Excellence%20in%20Innovation-Project%20249-orange)](https://github.com/mathworks/MATLAB-Simulink-Challenge-Project-Hub/tree/main/projects/Solar%20Tracker%20Control%20Simulation)
+[![MATLAB](https://img.shields.io/badge/MATLAB-R2026b-orange?logo=mathworks&logoColor=white)](https://www.mathworks.com/products/matlab.html)
+[![Simscape Multibody](https://img.shields.io/badge/Simscape-Multibody-0076A8)](https://www.mathworks.com/products/simscape-multibody.html)
 [![License](https://img.shields.io/badge/License-BSD--2--Clause-green)](LICENSE)
+
+<p align="center">
+  <img src="docs/images/tracker_3d.gif" alt="Three solar panels rotating together as they follow the sun" width="600"><br>
+  <i>One day, sunrise to sunset. Tracker 1 is motor-driven and controlled; the other two copy its angle.</i>
+</p>
+
+| At a glance | |
+|---|---|
+| **Goal** | Keep a PV panel facing the sun to collect more energy |
+| **Site** | Malang, Indonesia (7.97° S, 112.63° E, UTC+7) |
+| **Axes** | Azimuth and elevation |
+| **Actuator** | 24 V brushed DC motor with worm gear |
+| **Controller** | PID, 10 ms step |
+| **Energy gain** | **+32.0 %** net per day, dual-axis vs fixed (21 March, clear sky) |
+| **Run it** | `run_project` |
+
+**Contents:** [Use case](#-use-case) · [How it works](#️-how-it-works) · [Models](#-the-models) · [Getting started](#-getting-started) · [Results](#-simulation-results) · [Files](#-repository-structure) · [Limitations](#️-limitations) · [Documentation](#-documentation)
 
 ---
 
 ## 📌 Overview
 
-Solar energy systems are widely used as a renewable energy source. However, the amount of solar energy captured by a photovoltaic (PV) panel depends partly on its orientation relative to the sun.
+A fixed solar panel only faces the sun directly for a short part of the day. A **solar tracker** rotates the panel so sunlight keeps hitting it at a small *angle of incidence*.
 
-A solar tracking system is designed to adjust the panel's orientation to follow the apparent movement of the sun, with the aim of improving solar energy collection.
+This project answers three questions by simulation:
 
-This project focuses on the study, design, and simulation of a **dual-axis azimuth–elevation solar tracking control system** using MATLAB and Simulink. The development process covers system modeling, control strategy development, simulation, and performance evaluation. The baseline configuration rotates the panel about a vertical azimuth axis and a horizontal elevation (tilt) axis; a single-axis azimuth case is retained for comparison and as a candidate degraded mode.
-
-The project is developed as a Capstone Project, with this repository serving as the central workspace for source code, simulation models, supporting data, results, and technical documentation.
-
-> **Project Focus:** Solar tracking systems, control system modeling, MATLAB/Simulink simulation, and performance evaluation.
+1. **Where is the sun?** Computed from date, time and location.
+2. **Can a motor and controller follow it?** Tested on motor, gear and mechanical models.
+3. **Is it worth the motor's own energy?** Net energy is compared with a fixed panel.
 
 ---
 
 ## 🎯 Objectives
 
-- Study the fundamental principles of solar tracking systems.
-- Understand the relationship between solar position and photovoltaic panel orientation.
-- Define the system requirements for a dual-axis azimuth–elevation tracker.
-- Develop mathematical and simulation models using MATLAB and Simulink.
-- Design and implement the azimuth and elevation controllers.
-- Compare fixed, single-axis, and dual-axis energy performance.
-- Evaluate system behavior under selected operating conditions.
-- Analyze simulation results and identify potential improvements.
+- Compute solar position and the matching panel angles.
+- Model the motors, gears and mechanics of the tracker.
+- Design and validate the axis controllers.
+- Compare fixed, single-axis and dual-axis energy, including actuator consumption.
 
 ---
 
-## 🧠 System Concept
+## 👥 Use case
 
-The project explores a solar tracking system through a modeling and simulation workflow.
+Who uses the system and what they can do with it:
 
-The dual-axis workflow selected at Gate G1 is illustrated below:
+```mermaid
+flowchart LR
+    user(["👤 Student / Engineer"])
+    reviewer(["👤 Reviewer"])
+
+    subgraph system["Solar Tracker Simulation"]
+        uc1(["Run the whole project"])
+        uc2(["Watch the tracker in 3D"])
+        uc3(["Check controller performance"])
+        uc4(["Compare energy: fixed vs tracking"])
+        uc5(["Change site, date or parameters"])
+        uc6(["Run automated tests"])
+    end
+
+    user --> uc1
+    user --> uc2
+    user --> uc5
+    reviewer --> uc1
+    reviewer --> uc3
+    reviewer --> uc4
+    reviewer --> uc6
+```
+
+| Use case | How | What you get |
+|---|---|---|
+| Run the whole project | `run_project` | A PASS/FAIL table, figures and CSV metrics |
+| Watch the tracker in 3D | Open and run `models/solar_tracker_closed_loop.slx` | Mechanics Explorer animation |
+| Check controller performance | `run_multibody_tracking` | Step response and tracking error |
+| Compare energy | `compare_daily_energy`, `compare_tracker_axes` | Daily and annual energy tables |
+| Change site, date, parameters | Edit `src/initialization/project_config.m` | All stages use the new values |
+| Simulate cloudy and rainy days | `run_weather_scenarios` | Scenario checks and energy table |
+| Simulate motor and sensor faults | `run_fault_scenarios` | Detection and safe-state checks |
+| Run automated tests | `run_all_tests` | One summary table |
+
+---
+
+## ⚙️ How it works
+
+### From date and time to panel movement
 
 ```mermaid
 flowchart TD
-    A[Site, date, time] --> B[Solar Position]
-    B --> C[Target and Mode Logic]
-    C --> D1[Azimuth PID]
-    C --> D2[Elevation / Tilt PID]
-    D1 --> E1[Azimuth Motor and Driver]
-    D2 --> E2[Elevation Motor and Driver]
-    E1 --> F1[Azimuth Joint]
-    E2 --> F2[Elevation Joint]
-    F1 --> G[Panel Orientation]
-    F2 --> G
-    G --> H[Irradiance and Energy]
-    H --> I[Simulation and Evaluation]
+    A["📍 Site, date, time"] --> B["☀️ Solar position<br/>azimuth, elevation"]
+    B --> C["🎯 Target angles<br/>limits, night stow"]
+    C --> D["🧮 PID controller"]
+    D --> E["⚡ Drive<br/>voltage limit"]
+    E --> F["🔄 DC motor<br/>+ worm gear"]
+    F --> G["🟦 Panel angle"]
+    G -- measured angle --> D
+    G --> H["🔋 Irradiance<br/>and energy"]
 ```
 
-The diagram shows the architecture selected at Gate G1. The detailed requirements and interfaces are documented in [System Design](docs/SYSTEM_DESIGN.md). The Simulink/Simscape implementation follows the diagram: a reduced-order model for the 24 h energy study and a 10 ms Simscape plant model for control and actuator validation.
+### The control loop
+
+Each controlled axis repeats this every 10 ms:
+
+```mermaid
+sequenceDiagram
+    participant S as Solar algorithm
+    participant C as PID controller
+    participant M as Motor and gear
+    participant P as Panel
+    S->>C: target angle
+    loop every 10 ms
+        P->>C: measured angle
+        C->>C: error = target - measured
+        C->>M: voltage (limited)
+        M->>P: torque through the worm gear
+    end
+```
+
+### Operating modes
+
+`src/controllers/tracker_mode_logic.m` decides when the motors should move. It produces the commands of the [weather scenarios](#weather-scenarios), which drive the Simscape plant. It is not built into the saved Simulink models.
+
+```mermaid
+stateDiagram-v2
+    [*] --> NIGHT_STOW
+    NIGHT_STOW --> DAY_TRACK: sun rises
+    DAY_TRACK --> DEADBAND_HOLD: error within 0.5°
+    DEADBAND_HOLD --> DAY_TRACK: error above 0.5°
+    DAY_TRACK --> CLOUD_HOLD: cloudy
+    CLOUD_HOLD --> DAY_TRACK: clear again
+    DAY_TRACK --> NIGHT_STOW: sun sets
+    DAY_TRACK --> FAULT_SAFE: fault
+    FAULT_SAFE --> DAY_TRACK: fault cleared and reset
+```
 
 ---
 
-## 🛠️ Technologies
+## 🧩 The models
 
-| Technology | Purpose |
-|---|---|
-| MATLAB | Mathematical modeling, computation, and data analysis |
-| Simulink | System modeling and dynamic simulation |
-| Simscape | Lumped-parameter rotational mechanics of both axes |
-| Simscape Electrical | DC motor and driver model |
-| MATLAB Unit Test Framework | Automated unit, integration, and regression tests |
-| Git / GitHub | Version control and repository documentation |
+Each model answers a different question, so no single model has to do everything.
 
-MATLAB, Simulink, Simscape, and Simscape Electrical are required and installed.
-Control System Toolbox is installed but the project does not depend on it: the
-controllers are implemented as explicit Simulink blocks. Simulink Control
-Design, Stateflow, Simulink Test, and Simscape Multibody are optional and not
-installed; see
-[Environment Setup](docs/SETUP.md).
+| Model | Question | Time span |
+|---|---|---|
+| `solar_tracker_closed_loop.slx` | Does a real worm-gear mechanism follow the sun? | 1 day, compressed to 60 s |
+| `solar_tracker_plant.slx` | Do the motors and both PID loops behave within limits? | Seconds to 2 hours |
+| `solar_tracker.slx` | How well does tracking go over a whole day? | 24 hours |
+| `solar_tracker_faults.slx` | Are motor and sensor faults detected and made safe? | 60 s per fault |
 
----
+### 1. Multibody dual-axis closed loop
 
-## 📂 Repository Structure
+Built on the MathWorks example *Using the Worm and Gear Constraint Block - Solar Tracker*, which the project brief names as the foundation. Both axes of Tracker 1 are closed with a DC motor (Simscape Electrical) and a discrete PID; Trackers 2 and 3 copy its measured angles.
 
-```text
-Solar-Tracker-Control-Simulation/
-│
-├── README.md
-├── LICENSE
-├── .gitignore
-├── run_project.m
-├── run_steps.m
-│
-├── models/
-│   ├── build_solar_tracker_model.m
-│   ├── build_axis_plant.m
-│   ├── verify_axis_plant.m
-│   ├── build_tracker_plant_model.m
-│   ├── validate_tracker_plant.m
-│   ├── solar_tracker.slx
-│   └── solar_tracker_plant.slx
-│
-├── src/
-│   ├── initialization/
-│   │   ├── configure_sdi_preferences.m
-│   │   ├── project_config.m
-│   │   └── setup_project.m
-│   ├── sun_position/
-│   │   ├── solar_position.m
-│   │   ├── solar_vector.m
-│   │   ├── panel_normal.m
-│   │   ├── angle_of_incidence.m
-│   │   └── target_angles.m
-│   ├── energy/
-│   │   ├── clear_sky_irradiance.m
-│   │   ├── plane_of_array_irradiance.m
-│   │   ├── energy_metrics.m
-│   │   ├── daily_energy_simulation.m
-│   │   └── compare_daily_energy.m
-│   ├── controllers/
-│   │   └── tracker_mode_logic.m
-│   └── analysis/
-│       ├── compare_tracker_axes.m
-│       └── design_sizing.m
-│
-├── results/
-│   ├── figures/
-│   │   ├── axis_comparison.png
-│   │   ├── daily_energy_comparison.png
-│   │   ├── plant_validation.png
-│   │   └── tracking_response.png
-│   └── metrics/
-│       ├── axis_comparison.csv
-│       ├── daily_energy_comparison.csv
-│       ├── plant_validation.csv
-│       └── tracking_metrics.csv
-│
-├── docs/
-│   ├── PROJECT_PLAN.md
-│   ├── REQUIREMENTS_CHECKLIST.md
-│   ├── CAPSTONE_REPORT.md
-│   ├── DEVELOPMENT_LOG.md
-│   ├── SETUP.md
-│   ├── WORKFLOW.md
-│   ├── TEST_PLAN.md
-│   ├── AI_USAGE_LOG.md
-│   ├── SYSTEM_DESIGN.md
-│   ├── REFERENCES.md
-│   ├── design/
-│   │   └── G2_DESIGN_CALCULATIONS.md
-│   └── references/
-│       └── MILESTONE_1_PROJECT_RESEARCH.md
-│
-└── tests/
-    ├── unit/
-    │   ├── test_solar_position.m
-    │   ├── test_target_angles.m
-    │   ├── test_axis_comparison.m
-    │   ├── test_design_sizing.m
-    │   ├── test_energy_model.m
-    │   └── test_mode_logic.m
-    ├── check_environment.m
-    ├── run_unit_tests.m
-    ├── run_all_tests.m
-    └── run_everything.m
-```
+| Axis | Transmission | Drive |
+|---|---|---|
+| Azimuth | 50:1 worm gear from the example | averaged drive, motor current limited to 6 A |
+| Tilt | 500:1 ideal gearbox | same, plus gravity feedforward |
 
-| Path             | Description                                                         |
-| ---------------- | ------------------------------------------------------------------- |
-| `run_project.m`  | Single entry point: trajectory, simulation, metrics, and figure     |
-| `run_steps.m`    | The same project as twelve runnable sections, notebook style        |
-| `models/`        | Simulink model and its reproducible build script                    |
-| `src/`           | MATLAB source: initialization, sun position, energy, control, analysis |
-| `results/`       | Simulation figures and quantitative metrics                         |
-| `docs/`          | Project planning, design, references, and development records       |
-| `tests/`         | Automated tests and verification scripts                            |
+The tilt ratio is much higher than the 150:1 of the two-axis plant because the example's panel is far heavier and more top-heavy than the 12 kg panel assumed there: up to 56 N·m of gravity torque instead of 5.9 N·m.
+
+![Multibody model, top level](docs/images/model_closed_loop.png)
+
+<details>
+<summary><b>Inside Tracker 1: controller, drive, motor and mechanics</b></summary>
+
+![Tracker 1 drive chain](docs/images/model_tracker_drive.png)
+
+</details>
+
+### 2. Motor and control plant
+
+Both axes, each with an explicit DC motor, gear and full PID loop.
+
+<details>
+<summary><b>Show the model</b></summary>
+
+![Two-axis Simscape plant](docs/images/model_plant.png)
+
+</details>
+
+### 3. 24-hour tracking model
+
+A lightweight Simulink model with simplified axis dynamics, fast enough for a full day.
+
+### 4. Fault and protection model
+
+A copy of the motor plant with fault injection, a detector and a safe state. It is built by `models/build_fault_model.m`.
+
+<details>
+<summary><b>Show the model</b></summary>
+
+![Plant with fault injection and protection](docs/images/model_faults.png)
+
+</details>
 
 ---
 
@@ -184,416 +204,308 @@ Solar-Tracker-Control-Simulation/
 
 ### Prerequisites
 
-| Product | Required | Notes |
-|---|---|---|
-| MATLAB | Yes | R2026a Update 5 or R2026b Update 1 |
-| Simulink | Yes | comes with MATLAB |
-| Simscape | Yes | axis plant |
-| Simscape Electrical | Yes | DC motor electrical domain |
-| Control System Toolbox | No | installed on the reference machine, not used |
-| Simscape Multibody | No | deliberately not used; lumped-parameter rotational dynamics |
-| Simulink Control Design | No | tuning is done in scripts |
-| Stateflow | No | supervisory logic is a MATLAB function |
-| Simulink Test | No | tests are MATLAB scripts |
-| Simulink Coverage | No | not used |
+| Product | Needed for |
+|---|---|
+| MATLAB and Simulink **R2026b** | everything (the models are saved in R2026b) |
+| Simscape, Simscape Electrical | motor and plant models |
+| Simscape Multibody | the multibody stage (skipped if missing) |
 
-`tests/check_environment.m` reports which of these are actually present. The
-last five products are optional: every entry point runs without them. Details
-and the Gate G0 checklist are in [Environment Setup](docs/SETUP.md).
+No external data, Python packages or third-party libraries are needed. See [Environment Setup](docs/SETUP.md).
 
-### Installation
-
-Clone the repository:
+### Run it
 
 ```bash
 git clone https://github.com/JhonsJSSimatupang/Solar-Tracker-Control-Simulation.git
 ```
 
-Navigate to the project directory:
-
-```bash
-cd Solar-Tracker-Control-Simulation
-```
-
-Open the project directory in MATLAB or Visual Studio Code.
-
-Run the main entry point from MATLAB:
+Open the folder in MATLAB, then:
 
 ```matlab
 run_project
 ```
 
-The entry point adds the source folders to the MATLAB path, loads the project
-parameters from `src/initialization/setup_project.m`, builds the solar target
-trajectory for the configured day, runs the model in `models/solar_tracker.slx`,
-and writes `results/metrics/tracking_metrics.csv` and
-`results/figures/tracking_response.png`. Pass `'ShowPlots', false` to suppress
-the figure window or `'StopTime', 3600` for a one-hour run.
+That is all: no workspace preparation and no code edits.
 
-To run the project as runnable sections, notebook style:
+```mermaid
+flowchart TD
+    R(["run_project"]) --> S1["Check environment<br/>and load parameters"]
+    S1 --> S2["Compute solar trajectory"]
+    S2 --> S3["24-hour tracking simulation"]
+    S3 --> S4["Motor checks<br/>and plant validation"]
+    S4 --> S5["Multibody step test<br/>and sun tracking"]
+    S5 --> S6["Daily and annual energy"]
+    S6 --> S7["Weather scenarios<br/>clear, cloudy, rainy"]
+    S7 --> S8["Fault scenarios<br/>motor and sensor"]
+    S8 --> S9["64 unit tests"]
+    S9 --> OK(["PASS / FAIL table"])
+```
+
+A successful full run reports **14 stages passed** and takes several minutes.
+
+| Option | Effect |
+|---|---|
+| `'Profile', 'quick'` | Skips energy studies, weather and fault scenarios, and unit tests |
+| `'IncludePlant', false` | Skips the Simscape, multibody and fault stages; weather scenarios run without the plant |
+| `'ShowPlots', false` | No figure windows |
+| `'WriteFiles', false` | Writes nothing to disk |
+| `'StopTime', 3600` | One-hour run of the 24-hour model |
+| `'RebuildModels', true` | ⚠️ Rebuilds models from scripts and **overwrites saved diagram layouts** |
+
+### Watch the 3D animation
 
 ```matlab
-edit run_steps.m
+open_system('models/solar_tracker_closed_loop')
 ```
 
-`run_steps.m` is one file split into twelve `%%` sections. Put the cursor in a
-section and press **Ctrl+Enter** (Run Section) to run only that part, the way a
-Colab cell works. Section 1 sets the folder and path and has to be run once per
-MATLAB session; after that any section can be run on its own. **Run** (F5)
-executes all twelve in order. The sections follow the same order as
-`tests/run_everything.m`: environment, configuration, model build, plant
-verification, plant validation, 24 h simulation, daily and annual energy,
-actuator sizing, unit tests, and the full suite.
+Press **Run**. Mechanics Explorer opens; the default run is a 30° azimuth step with the tilt held at 60°. The animation above shows a full day, with the computed sun position as the target of both axes. `run_multibody_tracking` repeats that day and reports the pointing error and figure, without opening the animation.
 
-To run the unit tests:
+### Other commands
 
-```matlab
-addpath('tests');
-results = run_unit_tests();
-assertSuccess(results);
-```
-
-The current suite has 50 tests covering the solar position, target angles, axis
-comparison, actuator sizing, energy model, and mode logic.
-
-To run every test level and print one summary table:
-
-```matlab
-addpath(genpath('tests'));
-summary = run_all_tests();
-```
-
-The runner checks the environment, the 50 unit tests, the Simscape axis plant,
-the closed-loop plant validation, the end-to-end integration run (including a
-regression check against the stored metrics and a repeat run for
-reproducibility), and the actuator margins. It writes
-`results/test-reports/test_summary.csv` and throws
-`run_all_tests:Failed` if any stage fails, so it also works as a single gate in
-CI:
-
-```bash
-matlab -batch "addpath(genpath('tests')); run_all_tests"
-```
-
-A stage that cannot run on the current installation is reported as skipped
-rather than failed. Set `'IncludeAnalysis', true` to add the annual axis
-comparison, which takes several minutes.
-
-To regenerate the annual axis comparison:
-
-```matlab
-addpath(genpath('src'));
-results = compare_tracker_axes('WriteFiles', true);
-```
-
-To regenerate the daily energy comparison:
-
-```matlab
-addpath(genpath('src'));
-[results, details] = compare_daily_energy('WriteFiles', true);
-```
-
----
-
-## 🧪 Simulation and Testing
-
-The project will investigate system behavior through simulation under selected operating conditions.
-
-Initial testing areas may include:
-
-| Test area | Description | Status |
-|---|---|---|
-| Solar position | Azimuth and elevation against NREL SPA and physical invariants | Unit tests passing (10/10) |
-| Target angles | Azimuth and panel-tilt commands, clamping, and night stow | Unit tests passing (5/5) |
-| Axis comparison | Annual fixed, single-axis, and dual-axis energy proxy | Completed; CSV and PNG generated |
-| Actuator sizing | Torque, current, voltage, and speed margins for both axes | Unit tests passing (5/5) |
-| Energy model | Clear-sky irradiance, plane-of-array, and daily energy integration | Unit tests passing (10/10) |
-| Mode logic | Day track, deadband hold, night stow, cloud hold, and fault safe state | Unit tests passing (15/15) |
-| Baseline operation | End-to-end run of the baseline two-axis model | Baseline model runs; metrics and figure generated |
-| Tracking response | Evaluate the azimuth and elevation control loops | Baseline response generated; plant validation 14/14 pass |
-| Control performance | Analyze the selected control approach | Step and tracking metrics on the Simscape plant |
-| System performance | Evaluate the overall simulation performance | End-to-end run and full test suite pass |
-| Fault handling | Detect a motor or sensor fault and enter a safe state | Planned (advanced) |
-| Full test run | One command runs environment, unit, plant, integration, and sizing stages | `tests/run_all_tests.m` runs and writes `results/test-reports/test_summary.csv` |
-| Run everything | Every executable file, in dependency order, from one command | `tests/run_everything.m`; 16 steps, one pass/fail line per step |
-| Runnable sections | The same run as twelve notebook-style cells | `run_steps.m`; Ctrl+Enter per section |
-
-The numerical test cases and pass criteria are documented in
-[Test Plan](docs/TEST_PLAN.md).
+| Command | Purpose |
+|---|---|
+| `run_multibody_tracking` | Multibody checks only (add `src` to the path first) |
+| `run_weather_scenarios` | Weather scenarios only (add `src` to the path first) |
+| `run_fault_scenarios` | Fault scenarios only (add `src` to the path first) |
+| `run_unit_tests` | 64 unit tests (in `tests/`) |
+| `run_all_tests` | Full gate with a summary table (in `tests/`) |
+| `run_steps.m`, `run_everything` | ⚠️ Developer utilities that **rebuild the models** |
 
 ---
 
 ## 📊 Simulation Results
 
-### Current results — axis screening
+All numbers are produced by scripts in this repository.
 
-The annual direct-beam proxy for Malang 2026 is available. It uses the
-NOAA/Meeus solar position and a Meinel clear-sky direct-beam model. It excludes
-diffuse irradiance and actuator energy, so the absolute values are screening
-estimates, not the final energy result.
+### Multibody dual-axis loop
 
-| Configuration | Energy (kWh/m²/year) | Gain vs fixed |
-|---|---:|---:|
-| Fixed, optimal tilt 8° | 2276.6 | — |
-| Single-axis azimuth, optimal tilt 43° | 3062.2 | +34.5% |
-| Horizontal north–south single-axis | 3115.4 | +36.8% |
-| Dual-axis (ideal) | 3264.5 | +43.4% |
+| Check | Azimuth | Tilt | Target |
+|---|---:|---:|---:|
+| 30° step overshoot | 7.1 % | 7.4 % | ≤ 10 % |
+| Settling time (2 %) | 2.50 s | 4.86 s | ≤ 15 s |
+| Final error | 0.013° | 0.004° | ≤ 0.2° |
+| Sun tracking error, RMS | 0.016° | 0.11° | ≤ 0.5° |
+| Peak motor current | 5.99 A | 5.31 A | ≤ 6.12 A |
 
-Generated files:
+The angle between the panel normal and the sun is **0.11° RMS** (0.24° maximum, target ≤ 1° RMS). A tilt step back down, with gravity helping, overshoots 8.4 %.
 
-- [`results/metrics/axis_comparison.csv`](results/metrics/axis_comparison.csv)
-- [`results/figures/axis_comparison.png`](results/figures/axis_comparison.png)
+![Multibody step and tracking response](results/figures/multibody_tracking.png)
 
-### Current results — daily energy model
+Targets are this project's own, not MathWorks rules.
 
-The daily model adds diffuse and ground-reflected irradiance with the isotropic
-sky model. It uses a 1.6 m² panel, 18% PV efficiency, and an 85% system loss
-factor. Results for 2026-03-21 at 5-minute sampling:
+### Two-axis motor and control plant
 
-| Configuration | Daily PV energy (kWh) | Actuator energy (kWh) | Net energy (kWh) | Gain vs fixed (PV / net) |
+| Scenario | Azimuth | Elevation | Target |
+|---|---:|---:|---:|
+| Step overshoot | 8.05 % | 5.93 % | ≤ 10 % |
+| Step settling time (2 %) | 9.23 s | 8.57 s | ≤ 15 s |
+| Steady-state error | 0.001° | 0.003° | ≤ 0.2° |
+| 2-hour tracking RMSE | 0.0079° | 0.0066° | ≤ 0.5° |
+| Peak current | 6.00 A | 6.00 A | ≤ 6.1 A |
+
+![Plant validation](results/figures/plant_validation.png)
+
+### Energy
+
+Daily, 21 March 2026, clear sky, 1.6 m² panel, 18 % efficiency:
+
+| Configuration | PV (kWh) | Actuator (kWh) | Net (kWh) | Net gain |
 |---|---:|---:|---:|---:|
-| Fixed, tilt 8° | 1.836 | 0 | 1.836 | — / — |
-| Single-axis azimuth, tilt 43° | 2.299 | 0.009 | 2.289 | +25.2% / +24.7% |
-| Dual-axis | 2.449 | 0.036 | 2.413 | +33.4% / +31.4% |
+| Fixed, tilt 8° | 1.836 | 0 | 1.836 | — |
+| Single-axis azimuth | 2.299 | 0.006 | 2.292 | +24.9 % |
+| **Dual-axis** | **2.449** | **0.025** | **2.424** | **+32.0 %** |
 
-The actuator energy is estimated from the DC-motor and gear parameters with
-`src/energy/tracker_actuator_energy.m`: a quasi-static torque balance at each
-sample, with friction, the tilt-dependent gravity torque, and a 2 N·m wind
-torque. It assumes a non-self-locking worm gear, so the elevation motor holds
-the panel against gravity all night; that is the conservative case and it shows
-up as the 36 Wh/day dual-axis figure.
+![Daily energy comparison](results/figures/daily_energy_comparison.png)
 
-Seasonal check: the dual-axis **net** gain is +37.9% on 2026-06-21 and +44.9%
-on 2026-12-21 (PV-only gains are +40.1% and +47.0%). The daily gain is lower
-than the annual direct-beam proxy because the daily model includes the diffuse
-component and a ground-reflected term.
+Annual direct-beam estimate (no diffuse light, no actuator energy):
 
-Generated files:
-
-- [`results/metrics/daily_energy_comparison.csv`](results/metrics/daily_energy_comparison.csv)
-- [`results/figures/daily_energy_comparison.png`](results/figures/daily_energy_comparison.png)
-
-### Current results — preliminary actuator sizing
-
-The Gate G2 static sizing selects 100:1 and 150:1 worm gears and verifies the
-preliminary 24 V DC motors. The full calculation is in
-[G2 Design Calculations](docs/design/G2_DESIGN_CALCULATIONS.md).
-
-| Quantity | Azimuth | Elevation |
+| Configuration | kWh/m²/year | Gain |
 |---|---:|---:|
-| Required output torque | 11.40 N·m | 17.06 N·m |
-| Motor torque | 0.163 N·m | 0.162 N·m |
-| Motor current | 3.26 A | 3.25 A |
-| Current limit | 5.0 A | 5.0 A |
-| Torque margin | 1.54 | 1.54 |
-| Speed margin | 137.5 | 91.7 |
+| Fixed, tilt 8° | 2276.6 | — |
+| Single-axis azimuth, tilt 43° | 3062.2 | +34.5 % |
+| Horizontal north–south single-axis | 3115.4 | +36.8 % |
+| Dual-axis (ideal) | 3264.5 | +43.4 % |
 
-The elevation axis needs about 1.12 A to hold the panel at tilt 0°; a
-self-locking gear or a holding brake can avoid this holding energy at night.
+![Annual energy comparison](results/figures/axis_comparison.png)
 
-### Current results — baseline tracking model
+These are clear-sky **upper bounds**.
 
-`run_project` now builds the daily solar trajectory, runs the baseline two-axis
-model, and writes the tracking metrics and response figure. The baseline model
-uses standard Simulink blocks (PI controllers plus simplified axis plants), so
-these values verify the trajectory and metric pipeline, not the final Simscape
-mechanics.
+### Weather scenarios
 
-Full-day run for 2026-03-21:
+Three synthetic days on 21 March: **clear**, **partly cloudy** (five passing clouds) and **rainy** (overcast all day). The mode logic decides what the tracker does: at 70 % cloud cover or more it holds position.
+
+![Commands on clear, partly cloudy and rainy days, plant response during a cloud, and energy](results/figures/weather_scenarios.png)
+
+| Scenario | What was checked | Result |
+|---|---|---|
+| Clear | Pointing error at sunrise, noon and sunset (RMS) | 0.29° or less |
+| Partly cloudy | Holds under every cloud, then catches up | 5 of 5 clouds |
+| Rainy | No tracking movement | under 0.5° of panel motion |
+| Sunrise / sunset | Speed, tilt limit, motor current | at most 1.54°/s, 84.4°, 2.31 A |
+| Night | Panel at stow, motors not commanded | pass |
+
+| Net energy (kWh/day) | Clear | Partly cloudy | Rainy |
+|---|---:|---:|---:|
+| Fixed, tilt 8° | 1.836 | 1.607 | 0.453 |
+| Tracker, ignoring cloud | 2.423 | 2.017 | 0.393 |
+| Tracker, holding in cloud | 2.423 | 2.018 | 0.424 |
+
+Holding in cloud barely matters on a partly cloudy day and helps on a rainy one. On the rainy day the tracker still loses to the fixed panel, because this model assumes the worm gear is not self-locking and counts motor current to hold the panel. Cloud effects use the Kasten and Czeplak (1980) relations; they are not measured weather.
+
+The mode logic runs over the full 24 hours. The Simscape plant follows it in five windows (sunrise, noon, sunset, a passing cloud, a rainy sunrise), not the whole day.
+
+### Fault scenarios
+
+One fault at a time is injected while both axes are moving. The first fault detected is latched: both motors are disconnected and both holding brakes engage.
+
+| Fault | Detected as | Detection time |
+|---|---|---:|
+| Azimuth sensor stuck | sensor mismatch | 1.00 s |
+| Tilt sensor stuck | sensor mismatch | 0.79 s |
+| Azimuth sensor lost | sensor invalid | 0.01 s |
+| Tilt sensor offset 10° | sensor invalid | 0.01 s |
+| Azimuth motor open | motor open | 0.29 s |
+| Tilt motor open | motor open | 0.55 s |
+| Azimuth axis jammed | motor stall | 1.96 s |
+
+In the safe state motor current is zero and the panel drifts less than 0.06°. No false alarm occurred on a ramp, a sunrise or the end of a passing cloud.
+
+![Sensor stuck, motor open, and the effect of the holding brake](results/figures/fault_scenarios.png)
+
+- **A holding brake is required.** Without it the panel moves 5° within 0.1 to 0.4 s of the safe state, because this model does not assume a self-locking worm gear.
+- **A stuck sensor costs about 5° of overshoot** before it is found.
+- **A tilt motor that opens lets the panel fall about 17°** before it is detected, because the drive can be back-driven.
+- The detector uses angle, voltage and current only. It was tuned without sensor noise and relies on the armature resistance value.
+
+<details>
+<summary><b>24-hour tracking model</b></summary>
 
 | Metric | Azimuth | Tilt |
 |---|---:|---:|
-| RMS tracking error | 0.187° | 0.078° |
-| Maximum absolute error | 3.94° | 1.32° |
+| RMS error | 0.187° | 0.078° |
+| Maximum error | 3.94° | 1.32° |
 
-The largest errors occur at the sunrise and sunset transitions, where the
-target moves between the stow position and the daytime trajectory.
+The largest errors occur at sunrise and sunset, when the target jumps between stow and daytime positions.
 
-Generated files:
+![24-hour tracking response](results/figures/tracking_response.png)
 
-- [`results/metrics/tracking_metrics.csv`](results/metrics/tracking_metrics.csv)
-- [`results/figures/tracking_response.png`](results/figures/tracking_response.png)
+</details>
 
-### Current results — explicit motor and axis plant
+<details>
+<summary><b>Actuator sizing and motor model checks</b></summary>
 
-Each axis is now modelled from first principles in
-`models/build_axis_plant.m` (Simscape Electrical + Mechanical), so the motor
-equations are visible instead of hidden inside a library block:
+| Quantity | Azimuth (100:1) | Elevation (150:1) |
+|---|---:|---:|
+| Required output torque | 11.40 N·m | 17.06 N·m |
+| Motor current | 5.39 A | 5.38 A |
+| Current limit | 6 A | 6 A |
+| Torque margin | 1.11 | 1.12 |
 
-```
-V = Ra*i + La*di/dt + Ke*omega
-J_eq*domega/dt = Kt*i - T_friction - T_dist/(eta*N)
-J_eq = J_load/N^2 + J_motor
-```
+Motor: **maxon RE 40, part 148867** (24 V, 150 W; 0.299 Ω, 30.2 mN·m/A, 6 A nominal), from the [manufacturer data](https://www.maxongroup.com/maxon/view/product/148867). The torque margin is small: at the worst-case design load the motor runs at 90 % of its nominal current.
 
-`models/verify_axis_plant.m` compares the response with closed-form results:
+The motor model is compared with closed-form results:
 
 | Check | Reference | Simulated |
 |---|---:|---:|
-| No-load steady-state speed at 24 V | 458.015 rad/s | 457.955 rad/s |
-| Armature current ceiling | 5 A | 5.000 A |
-| Speed rise time | 0.371 s | 0.371 s |
-| Bus voltage ceiling (30 V command, 24 V bus) | 24 V | 24.000 V |
+| No-load speed at 24 V | 796.708 rad/s | 792.163 rad/s |
+| Current ceiling | 6 A | 6.000 A |
+| Speed rise time | 0.268 s | 0.267 s |
+| Bus voltage ceiling | 24 V | 24.000 V |
 
-All four checks pass. The current ceiling is enforced by clamping the applied
-voltage to `Ke*omega ± Ra*currentLimit`, which is exactly equivalent to
-`|i| <= i_limit` and avoids an algebraic loop; a `VbusLim` saturation block then
-clamps the result to the supply rails.
+Details: [G2 Design Calculations](docs/design/G2_DESIGN_CALCULATIONS.md). This sizing uses the gear ratios and panel of the two-axis plant, not those of the multibody example.
 
-### Current results — closed-loop plant validation
+</details>
 
-`models/solar_tracker_plant.slx` closes two full PID loops around the explicit
-axis plants: filtered derivative on the measurement, integrator clamped to the
-voltage limit, and a rate limiter. It runs at the configured 10 ms control step
-with Simscape local solvers. `models/validate_tracker_plant.m` runs a step
-scenario and a two-hour tracking window on the configured day.
+---
 
-| Scenario | Metric | Value | Criterion |
-|---|---|---:|---|
-| Step, azimuth | Overshoot | 8.07 % | ≤ 10 % |
-| Step, azimuth | Settling time (2 %) | 7.43 s | ≤ 20 s |
-| Step, azimuth | Steady-state error | 0.011° | ≤ 0.2° |
-| Step, tilt | Overshoot | 6.84 % | ≤ 10 % |
-| Step, tilt | Settling time (2 %) | 7.18 s | ≤ 20 s |
-| Step, tilt | Steady-state error | 0.007° | ≤ 0.2° |
-| Both axes | Peak armature current | 5.000 A | ≤ 5.1 A |
-| Tracking | Azimuth RMSE | 0.0108° | ≤ 0.5° |
-| Tracking | Tilt RMSE | 0.0099° | ≤ 0.5° |
-| Tracking | Azimuth max error | 0.347° | ≤ 2.0° |
-| Tracking | Tilt max error | 0.310° | ≤ 2.0° |
+## 📂 Repository Structure
 
-All 14 checks pass. The tracking window is two hours rather than a full day
-because a 10 ms fixed step over 24 h needs 8.6 million steps; the daily energy
-study therefore stays on the reduced-order model, whose absolute errors are
-validated against the plant model over short horizons.
+```text
+Solar-Tracker-Control-Simulation/
+├── run_project.m        ← start here
+├── models/              Simulink, Simscape and Multibody models
+│   └── support/         library and data from the MathWorks example
+├── src/
+│   ├── sun_position/    where the sun is, and the target angles
+│   ├── multibody/       tests for the multibody model
+│   ├── controllers/     operating mode logic and fault detector
+│   ├── energy/          irradiance, energy, actuator consumption
+│   ├── scenarios/       weather days and fault injection
+│   ├── analysis/        axis comparison and motor sizing
+│   └── initialization/  all project parameters
+├── tests/               automated tests
+├── results/             generated figures and CSV metrics
+├── docs/                reports, design and records
+└── v2/                  separate experimental variant (not the submission entry point)
+```
 
-Generated files:
+| Key file | What it does |
+|---|---|
+| `run_project.m` | Runs every stage and prints PASS/FAIL |
+| `src/initialization/project_config.m` | Site, date, panel, motor and controller values |
+| `src/sun_position/solar_position.m` | Solar azimuth and elevation (NOAA/Meeus) |
+| `src/sun_position/target_angles.m` | Panel angles from sun position, limits, night stow |
+| `src/multibody/run_multibody_tracking.m` | Step and sun-tracking test of the multibody model |
+| `models/verify_axis_plant.m` | Motor model vs closed-form results |
+| `models/apply_motor_data.m` | Writes the motor values into the saved plant without rebuilding it |
+| `models/validate_tracker_plant.m` | Closed-loop checks on the two-axis plant |
+| `src/energy/compare_daily_energy.m` | Daily energy, fixed vs tracking |
+| `src/scenarios/run_weather_scenarios.m` | Clear, cloudy, rainy, sunrise, sunset, night |
+| `src/controllers/detect_axis_fault.m` | Motor and sensor fault detection |
+| `src/scenarios/run_fault_scenarios.m` | Fault detection and safe state |
+| `src/analysis/compare_tracker_axes.m` | Annual comparison of axis options |
 
-- [`results/metrics/plant_validation.csv`](results/metrics/plant_validation.csv)
-- [`results/figures/plant_validation.png`](results/figures/plant_validation.png)
+---
 
-### Planned results
+## ⚠️ Limitations
 
-- PV panel orientation and angle of incidence.
-- Azimuth and elevation controller step responses.
-- Net energy including actuator consumption.
-- Performance comparison under clear, cloudy, rainy, and night conditions.
-- Fault detection and safe-state behavior.
-
-Simulation figures, quantitative measurements, and performance conclusions will
-be added after the corresponding experiments have been completed.
+- **Simulation only.** No hardware has been built or measured.
+- **Two different mechanisms:** the multibody model uses the example's panel with a 50:1 azimuth worm and a 500:1 tilt gearbox; the plant and sizing assume a 12 kg panel with 100:1 and 150:1. They are not the same hardware.
+- **Multibody tilt gearbox** is ideal: no efficiency loss, no backlash, not self-locking. The joint angle carries a ripple of a few tenths of a degree.
+- **North** is defined inside the model (world X east, Y north) and checked in simulation. A built tracker still needs calibration on site.
+- **Compressed time:** the multibody sun-tracking day lasts 60 simulated seconds.
+- **Motor:** electrical data are from the maxon web datasheet, and maxon marks this part *not recommended for new designs*. Gear efficiency, friction and panel inertia are still estimates. The averaged drive ignores PWM switching.
+- **Weather is synthetic:** the main energy figures are clear-sky upper bounds. Cloudy and rainy days use fixed, made-up cloud profiles; soiling, shading and rain itself are not modelled.
+- **One site:** tuned and evaluated for Malang only.
+- **Faults:** one fault at a time, without sensor noise. The brake is an ideal viscous brake, and reset after repair is covered only by the mode-logic unit tests.
 
 ---
 
 ## 📚 Documentation
 
-| Document                                   | Description                                             |
-| ------------------------------------------ | ------------------------------------------------------- |
-| [Project Plan](docs/PROJECT_PLAN.md)       | Objectives, scope, roadmap, and dated schedule          |
-| [Requirements Checklist](docs/REQUIREMENTS_CHECKLIST.md) | Official requirements, project decisions, and unknowns |
-| [Capstone Report](docs/CAPSTONE_REPORT.md) | Final report outline and writing checklist               |
-| [Development Log](docs/DEVELOPMENT_LOG.md) | Chronological record of project activities and progress |
-| [Environment Setup](docs/SETUP.md)         | MATLAB, toolbox, and development tool preparation       |
-| [Workflow](docs/WORKFLOW.md)               | Execution phases, review gates, and AI usage protocol   |
-| [Test Plan](docs/TEST_PLAN.md)             | Test levels, test cases, pass criteria, and traceability |
-| [AI Usage Log](docs/AI_USAGE_LOG.md)       | Record of generative AI use and verification            |
-| [System Design](docs/SYSTEM_DESIGN.md)     | System architecture and design decisions                |
-| [References](docs/REFERENCES.md)           | Research papers and technical resources                 |
-| [Project Research](docs/references/MILESTONE_1_PROJECT_RESEARCH.md) | Official brief, requirements, and unknowns |
+| Document | Content |
+|---|---|
+| [Requirements Checklist](docs/REQUIREMENTS_CHECKLIST.md) | Official requirements and evidence |
+| [System Design](docs/SYSTEM_DESIGN.md) | Architecture and design decisions |
+| [Multibody Design Notes](docs/design/MULTIBODY_ADAPTATION_DESIGN.md) | How the MathWorks example was adapted |
+| [Test Plan](docs/TEST_PLAN.md) | Test cases and pass criteria |
+| [Capstone Report](docs/CAPSTONE_REPORT.md) | Report draft |
+| [Verification Report](docs/VERIFICATION_REPORT.md) | Earlier run record (13 November 2026) |
+| [Environment Setup](docs/SETUP.md) | Toolboxes and setup |
+| [References](docs/REFERENCES.md) | Sources |
+| [AI Usage Log](docs/AI_USAGE_LOG.md) | Record of generative AI use |
 
-Additional technical documentation will be maintained in the `docs/` directory as the project develops.
+Key methods: NREL/NOAA solar position equations; J. Meeus, *Astronomical Algorithms* (1998); Meinel & Meinel, *Applied Solar Energy* (1976) clear-sky model; Duffie & Beckman, *Solar Engineering of Thermal Processes* (2013) isotropic sky model.
 
 ---
 
 ## 🤖 Generative AI Usage
 
-This project uses generative AI as a **development assistant**, not as a
-replacement for engineering judgement. The full record is in the
-[AI Usage Log](docs/AI_USAGE_LOG.md).
+Generative AI was used as a development assistant: **OpenCode (DeepSeek)** and **Claude Code**, for code drafting, debugging, model changes, documentation and test suggestions. Every session is recorded in the [AI Usage Log](docs/AI_USAGE_LOG.md). Results and figures come from running the scripts and models in this repository.
 
-### Tool and scope
-
-| Item | Detail |
-|---|---|
-| Tool | OpenCode with the DeepSeek model |
-| Used for | Code scaffolding, refactoring, debugging, documentation editing, and test suggestions |
-| Not used for | Generating simulation results, fabricating data or references, or making design decisions |
-| Logged sessions | AI-001 to AI-008 |
-
-### How AI output is verified
-
-Every non-trivial AI-assisted change goes through the same protocol:
-
-1. Read the output line by line.
-2. Explain it without the AI chat open.
-3. Run it on at least two cases.
-4. Change one parameter and predict the effect before running.
-5. Record the verification in the AI Usage Log.
-6. Commit only after the verification passes.
-
-The automated evidence is reproducible:
-
-```matlab
-addpath('tests');
-results = run_unit_tests();
-assertSuccess(results);   % 50 tests
-```
-
-AI-assisted files also carry a header comment:
-
-```matlab
-% AI-assisted: <what the AI helped with>.
-% Reviewed and tested by <name> on <YYYY-MM-DD>.
-```
-
-### Disclosure statement
-
-> This project used generative AI tools for code scaffolding, refactoring,
-> debugging assistance, documentation editing, and test-case suggestions. All
-> AI-assisted output was reviewed, tested, and adapted by the author. The
-> author understands and can reproduce every part of the submitted work. No
-> simulation results, data, or citations were generated by AI.
+The author is responsible for reviewing, testing and being able to explain the submitted work. Author review of the Claude Code sessions (AI-021 onward) is still pending.
 
 ---
 
-## 🎓 Capstone Project
+## 🙏 Third-party material
 
-This repository is developed as part of the Solar Tracker Control Simulation Capstone Project.
-
-The project is also associated with **MathWorks Excellence in Innovation**, under the following project registration:
-
-| Information               | Details                          |
-| ------------------------- | -------------------------------- |
-| Project Title             | Solar Tracker Control Simulation |
-| Project ID                | 249                              |
-| Project Type              | Capstone Project                 |
-| Main Development Platform | MATLAB and Simulink              |
-| Current Stage             | Gate G3 — baseline Simulink model, trajectory, and tracking metrics complete |
-
-Related program:
-
-- [MathWorks Excellence in Innovation](https://www.mathworks.com/academia/student-challenge/mathworks-excellence-in-innovation-signup.html?tfa_1=Solar+Tracker+Control+Simulation&tfa_2=249)
+`models/support/worm_and_gear/`, `models/solar_tracker_multibody.slx` and the mechanical part of `models/solar_tracker_closed_loop.slx` come from the MathWorks example *Using the Worm and Gear Constraint Block - Solar Tracker* and remain copyright The MathWorks, Inc. The BSD 2-Clause license of this repository does not apply to them.
 
 ---
 
-## 👤 Project Author
+## 👤 Author
 
-**Jhons Janner Samuel S.**
-
-Capstone Project Developer
-
----
+**Jhons Janner Samuel S.** — Capstone Project, MathWorks Excellence in Innovation, Project 249.
 
 ## 📄 License
 
-This project is distributed under the BSD 2-Clause License. See the [LICENSE](LICENSE) file for details.
-
----
-
-<p align="center">
-  <i>Building, modeling, and evaluating solar tracking systems through simulation.</i>
-</p>
-
-<p align="center">
-  Developed as a Capstone Project using MATLAB and Simulink.
-</p>
+[BSD 2-Clause](LICENSE)

@@ -107,7 +107,7 @@ Install optional products only when the related work starts. Do not install ever
 7. Start the installation and wait for it to finish.
 8. Restart MATLAB.
 9. Run the environment check (Section 7).
-10. Record the result in `docs/DEVELOPMENT_LOG.md`.
+10. Record the result in `docs/archive/DEVELOPMENT_LOG.md`.
 
 > Simulink modeling must be done in the MATLAB desktop. The VS Code MATLAB extension is useful for editing `.m` files, but it does not replace the Simulink editor.
 
@@ -165,7 +165,7 @@ sample dataset is required.
 - [ ] MathWorks account linked to the campus license.
 - [x] All required products installed.
 - [x] `check_environment` reports `All required products are installed`.
-- [x] MATLAB version and toolbox list recorded in `docs/DEVELOPMENT_LOG.md`.
+- [x] MATLAB version and toolbox list recorded in `docs/archive/DEVELOPMENT_LOG.md`.
 - [x] Git and GitHub access verified.
 - [ ] VS Code MATLAB extension installed (optional but recommended).
 - [ ] Reference websites accessible.

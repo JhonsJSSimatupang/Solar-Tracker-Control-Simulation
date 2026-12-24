@@ -2,9 +2,10 @@
 
 ## Solar Tracker Control Simulation
 
-> **Status:** Unit tests implemented and passing (50/50 on 2026-11-09).
-> The baseline Simulink model runs end-to-end and writes tracking metrics.
-> Model, integration, scenario, and regression tests are the next stage.
+> **Status:** 50/50 unit tests, 4/4 axis plant checks, and 14/14 closed-loop
+> plant checks pass on R2026b (re-run 2026-11-13). `run_project` runs every
+> stage and reports PASS/FAIL/SKIP. Scenario tests — cloudy, rainy, and fault
+> injection — are still open.
 
 This document defines how the simulation is verified and validated. It covers
 test levels, test cases, pass criteria, and result recording.
@@ -49,6 +50,10 @@ Neither installation has Simulink Test, which is why the model-level tests
 
 The fixed-step `ode4` solver produces bit-identical results across the two
 releases, which supports the reproducibility requirement.
+
+The axis-plant harness gained a fourth check (bus voltage ceiling) after this
+comparison was recorded. It reports 4/4 on R2026b as of 2026-11-13; the R2026a
+figure above is the three-check version.
 
 ### 2.2 Installation differences that affect tooling
 
@@ -194,7 +199,7 @@ All tests are in `tests/unit/test_energy_model.m`.
 | UT-ENERGY-12 | `testDailyDualAxisBeatsFixed` | Malang equinox, 10-minute sampling | Dual-axis daily energy > fixed; PV energy consistent with POA | Pass |
 | UT-ENERGY-13 | `testDailyEnergyIsZeroAtNight` | Malang equinox, 10-minute sampling | PV power is zero whenever the sun is below the horizon | Pass |
 | UT-ENERGY-14 | `testDailyComparisonTable` | Three configurations | Three rows; fixed gain 0; dual-axis gain > azimuth gain; net gain > 0 and below PV gain | Pass |
-| UT-ENERGY-15 | `testActuatorHoldingCurrent` | Tilt 0°, no motion, 150:1 gear | Holding current 1.1211 A and power 1.508 W | Pass |
+| UT-ENERGY-15 | `testActuatorHoldingCurrent` | Tilt 0°, no motion, 150:1 gear | Holding current 1.8562 A and power 1.030 W | Pass |
 
 ### 6.6 Implemented — mode and deadband logic
 
@@ -288,10 +293,10 @@ comparisons are exact.
 
 | ID | Test | Closed-form reference | Result |
 |---|---|---|---|
-| MT-ACT-01 | No-load steady-state speed at 24 V | `w = Kt*V/(Kt*Ke + B*Ra)` = 458.015 rad/s | Pass — 457.955 rad/s (0.01%) |
-| MT-ACT-02 | Armature current ceiling | `i <= currentLimit` = 5 A | Pass — 5.000 A |
-| MT-ACT-05 | Speed rise time | `tau = J_eq*Ra/(Kt*Ke + B*Ra)` = 0.371 s | Pass — 0.371 s (0.1%) |
-| MT-ACT-06 | Bus voltage ceiling (T4) | Command 1.25·Vbus; applied voltage must clamp to Vbus = 24 V | Pass — \|v\|max = 24.000 V, \|i\|max = 5.000 A |
+| MT-ACT-01 | No-load steady-state speed at 24 V | `w = Kt*V/(Kt*Ke + B*Ra)` = 796.708 rad/s | Pass — 792.163 rad/s (0.57%) |
+| MT-ACT-02 | Armature current ceiling | `i <= currentLimit` = 6 A | Pass — 6.000 A |
+| MT-ACT-05 | Speed rise time | `tau = J_eq*Ra/(Kt*Ke + B*Ra)` = 0.268 s | Pass — 0.267 s (0.1%) |
+| MT-ACT-06 | Bus voltage ceiling (T4) | Command 1.25·Vbus; applied voltage must clamp to Vbus = 24 V | Pass — \|v\|max = 24.000 V, \|i\|max = 6.000 A |
 
 The torque ceiling is enforced by clamping the applied voltage to
 `Ke*omega ± Ra*currentLimit`, which is exactly equivalent to `|i| <= i_limit`
@@ -299,7 +304,7 @@ and adds no algebraic loop. The `VbusLim` saturation block then clamps the
 result to the supply rails, so a controller demand above 24 V cannot reach the
 motor.
 
-> Verified 2026-11-11 on R2026b Update 1 (T1–T4, 4/4 pass).
+> Re-verified 2026-12-24 on R2026b Update 3 with the datasheet motor (T1–T4, 4/4 pass).
 
 ### 7.2 Implemented — closed-loop plant validation
 
@@ -313,15 +318,15 @@ park position, so the homing move does not flatter the metrics. Artifacts:
 
 | ID | Test | Pass criterion | Result |
 |---|---|---|---|
-| MT-CTRL-01 | Azimuth step response | Overshoot ≤ 10 %, settling ≤ 20 s, SSE ≤ 0.2° | Pass — 8.07 %, 7.43 s, 0.011° |
-| MT-CTRL-02 | Azimuth tracking RMSE | ≤ 0.5° | Pass — 0.0108° |
-| MT-CTRL-04 | Elevation step response | Overshoot ≤ 10 %, settling ≤ 20 s, SSE ≤ 0.2° | Pass — 6.84 %, 7.18 s, 0.007° |
-| MT-CTRL-05 | Elevation tracking RMSE | ≤ 0.5° | Pass — 0.0099° |
-| MT-CTRL-07 | Peak armature current | ≤ 1.02 × currentLimit (5.1 A) | Pass — 5.000 A on both axes |
-| MT-CTRL-08 | Rise time 10–90 % | ≤ 10 s | Pass — 0.48 s azimuth, 0.57 s tilt |
-| MT-CTRL-09 | Tracking maximum error | ≤ 2.0° | Pass — 0.347° azimuth, 0.310° tilt |
+| MT-CTRL-01 | Azimuth step response | Overshoot ≤ 10 %, settling ≤ 15 s, SSE ≤ 0.2° | Pass — 8.05 %, 9.23 s, 0.001° |
+| MT-CTRL-02 | Azimuth tracking RMSE | ≤ 0.5° | Pass — 0.0079° |
+| MT-CTRL-04 | Elevation step response | Overshoot ≤ 10 %, settling ≤ 15 s, SSE ≤ 0.2° | Pass — 5.93 %, 8.57 s, 0.003° |
+| MT-CTRL-05 | Elevation tracking RMSE | ≤ 0.5° | Pass — 0.0066° |
+| MT-CTRL-07 | Peak armature current | ≤ 1.02 × currentLimit (6.12 A) | Pass — 6.000 A on both axes |
+| MT-CTRL-08 | Rise time 10–90 % | ≤ 10 s | Pass — 0.52 s azimuth, 0.56 s tilt |
+| MT-CTRL-09 | Tracking maximum error | ≤ 2.0° | Pass — 0.298° azimuth, 0.245° tilt |
 
-> Verified 2026-11-11 on R2026b Update 1. 14 of 14 checks passed. The
+> Re-verified 2026-12-24 on R2026b Update 3 with the datasheet motor. 14 of 14 checks passed. The
 > tracking window is two hours, not a full day: the control step is 10 ms, so
 > 24 h would need 8.6 million fixed steps. The daily energy study stays on the
 > reduced-order model in `models/solar_tracker.slx`.
@@ -351,6 +356,17 @@ park position, so the homing move does not flatter the metrics. Artifacts:
 | SC-05 | Night | Tracker at stow position; no actuator command |
 | SC-06 | High wind (if modeled) | Tracker enters safe mode |
 | SC-07 | Motor or sensor fault | Fault detected; both axes enter a safe state |
+
+SC-01 to SC-05 are run by `src/scenarios/run_weather_scenarios.m`
+(38/38 checks pass on 2026-12-24; values in
+`results/metrics/weather_scenarios.csv`). Weather days are synthetic. The mode
+logic covers 24 h; the Simscape plant runs five windows of 60 to 90 minutes.
+The tilt command stops at 84°, 1° inside the mechanical limit. SC-06 is not
+run.
+
+SC-07 is run by `src/scenarios/run_fault_scenarios.m` (38/38 checks pass on
+2026-12-24; values in `results/metrics/fault_summary.csv`): seven faults and
+three fault-free runs on `models/solar_tracker_faults.slx`.
 
 ---
 
@@ -400,25 +416,25 @@ at Gate G2.
 | FR-01 | `src/sun_position/solar_position.m` | UT-SPA-01…07 | 10/10 pass | Verified (unit) |
 | FR-02 | `src/sun_position/target_angles.m` | UT-TGT-01…05 | 5/5 pass | Verified (unit) |
 | FR-03 | `src/controllers/tracker_mode_logic.m` | UT-STRAT-01…15 | 15/15 pass | Verified (unit) |
-| FR-04 | Azimuth PID | MT-CTRL-01…03 | TBD | Open |
-| FR-05 | Elevation PID | MT-CTRL-04…06 | TBD | Open |
-| FR-06 | Integrated tracking chain | IT-02, IT-05 | TBD | Open |
-| FR-07 | Actuator models | MT-ACT-01…04 | TBD | Open |
+| FR-04 | Azimuth PID | MT-CTRL-01…03 | 3/3 pass (9.23 s, 8.05 %, 0.001°) | Verified (plant) |
+| FR-05 | Elevation PID | MT-CTRL-04…06 | 3/3 pass (8.57 s, 5.93 %, 0.003°) | Verified (plant) |
+| FR-06 | Integrated tracking chain | IT-02, IT-05 | Plant tracking 0.0079° / 0.0066°; baseline 0.187° / 0.078° | Verified |
+| FR-07 | Actuator models | MT-ACT-01…04 | 4/4 pass | Verified (plant) |
 | FR-08 | Two-axis mechanical model | MT-MECH-01…04 | TBD | Open |
 | G2 sizing | `src/analysis/design_sizing.m` | UT-SIZE-01…05 | 5/5 pass | Verified (unit) |
 | FR-09 | Irradiance model | UT-ENERGY-05…10 | 6/6 pass | Verified (unit) |
 | FR-10 | Energy accounting | UT-ENERGY-11…15, IT-04 | 5/5 pass (unit); daily net energy in `results/metrics/daily_energy_comparison.csv` | Verified |
 | FR-11 | Scenario set | SC-01…07 | TBD | Open |
-| FR-12 | `tracker_mode_logic.m` safe state; sensor/motor fault detection | UT-STRAT-09, UT-STRAT-10, SC-07 | Safe-state unit tests pass; fault detection pending | Partially verified |
-| FR-13 | `run_project.m` | RP-01…04 | TBD | Open |
-| NFR-01 | `run_project.m` | RP-01 | TBD | Open |
+| FR-12 | `detect_axis_fault.m`, `solar_tracker_faults.slx` | UT-STRAT-09, UT-STRAT-10, `test_fault_detection.m`, SC-07 | 38/38 scenario checks | Verified in simulation |
+| FR-13 | `run_project.m` | RP-01…04 | Full-day run reproduces the stored metrics; clean clone pending | Partially verified |
+| NFR-01 | `run_project.m` | RP-01 | One call runs the reduced-order model and the plant | Verified |
 | NFR-02 | README and dependencies | RP-02 | TBD | Open |
-| NFR-03 | `project_config.m`, `setup_project.m` | ST-03 | TBD | Open |
+| NFR-03 | `project_config.m`, `setup_project.m` | ST-03 | No unread parameter remains | Verified |
 | NFR-04 | Documentation and results | RP-03 | TBD | Open |
-| NFR-05 | Runtime budget | RP-04 | TBD | Open |
+| NFR-05 | Runtime budget | RP-04 | 24 h baseline ≈ 8 s | Verified |
 | NFR-06 | Code Analyzer / Model Advisor | ST-01, ST-02 | TBD | Open |
 | NFR-07 | Documentation set | Manual review | TBD | Open |
-| NFR-08 | AI usage log | Manual review | TBD | Open |
+| NFR-08 | AI usage log | Manual review | AI-001…AI-020 | Verified |
 | NFR-09 | Synthetic inputs generated in code | RP-02 | No download required | Verified |
 | NFR-10 | LICENSE | Manual review | Correct copyright holder | Verified |
 
@@ -433,7 +449,7 @@ at Gate G2.
 | DEF-003 | 2026-11-09 | All unit tests | Test methods used `self.` instead of `testCase.`, so the properties were undefined. | Medium | Closed | Replaced `self.` with `testCase.`. |
 | DEF-004 | 2026-11-09 | UT-ENERGY-01 | `solar_vector` and `panel_normal` did not expand a scalar angle against a vector. | Medium | Closed | Added scalar-expansion handling and a size-mismatch error. |
 | DEF-005 | 2026-11-10 | MT-ACT-02 | `build_axis_plant` declares `Vbus` as a required parameter and `verify_axis_plant` supplies 24 V, but the value is never applied. The commanded voltage is limited by the current window only, so a controller output above the bus voltage would be accepted. | Medium | Closed | Added a `VbusLim` saturation block after the current window and before the controlled voltage source, wired to both `S2PS_V` and the `voltage_V` output. Added test T4, which commands 30 V through a 24 V bus and requires the measured voltage to be exactly 24 V. Passes on R2026b. |
-| DEF-006 | 2026-11-10 | Static review | `build_solar_tracker_model` uses only `Kp`, `Ki`, `outputMin`, and `outputMax`. Four parameters declared in `project_config` are never read: `cfg.controller.*.Kd`, `cfg.controller.*.rateLimit`, `cfg.controller.*.filterCoefficient`, and `cfg.simulation.controllerSampleTime`. The model is a PI, not a PID, and has no rate limit. | Low | Closed | `models/build_tracker_plant_model.m` implements a full PID: proportional and integral paths, a filtered derivative on the measurement `Kd·wf·s/(s+wf)`, an integrator clamped to the voltage limit, and a rate limiter. All four parameters are now read. The reduced-order baseline keeps the documented PI simplification. |
+| DEF-006 | 2026-11-10 | Static review | `build_solar_tracker_model` uses only `Kp`, `Ki`, `outputMin`, and `outputMax`. Four parameters declared in `project_config` are never read: `cfg.controller.*.Kd`, `cfg.controller.*.rateLimit`, `cfg.controller.*.filterCoefficient`, and `cfg.simulation.controllerSampleTime`. The model is a PI, not a PID, and has no rate limit. | Low | Closed | `models/build_tracker_plant_model.m` implements a full PID: proportional and integral paths, a filtered derivative on the measurement `Kd·wf·s/(s+wf)`, an integrator clamped to the voltage limit, and a rate limiter. All four parameters are now read by the plant builder (`rateLimit`, `controllerSampleTime`, `plantKd`, `plantFilterCoefficient`). The reduced-order baseline keeps the documented PI simplification, and the two derivative knobs it never used (`cfg.controller.*.Kd`, `.filterCoefficient`) were deleted on 2026-11-13 so no dead parameter remains; a baseline run and 50/50 unit tests passed after the removal. |
 | DEF-007 | 2026-11-10 | Static review | The model runs `Solver = ode4` with `FixedStep = 1 s`, so the PI controller updates once per second. `cfg.simulation.controllerSampleTime` states 0.01 s (100 Hz) and the system design documents a 10 ms loop, so the documented bandwidth is not what the model delivers. | Medium | Closed | `solar_tracker_plant.slx` runs a 10 ms fixed step with Simscape local solvers at the same rate, so the controller now updates at the documented rate. The reduced-order baseline is deliberately left at 1 s for the 24 h energy study, and this is stated in the design document. |
 | DEF-008 | 2026-11-10 | Environment check | `check_environment` demanded Simscape Multibody and Control System Toolbox as required products. Neither is used: the axes are modelled with lumped-parameter rotational dynamics, and no file references Control System Toolbox. A user with a complete installation for this project was told the environment was incomplete. | Medium | Closed | Moved both to `optionalProducts` and documented why Multibody is deliberately not used. Now only MATLAB, Simulink, Simscape, and Simscape Electrical are reported as required. |
 | DEF-009 | 2026-11-10 | MT-ACT-01…05 | Running `verify_axis_plant` without the Simscape blocks available failed with `Simulink:Commands:InvBlockSpecifier: There is no block named 'nesl_utility/Simulink-PS Converter'`, which does not indicate the real cause. | Low | Closed | Added an explicit product check at the start that names the missing product and states which entry points do not need it. Exercised while the product was not reported as installed. |

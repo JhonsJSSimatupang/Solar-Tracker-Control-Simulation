@@ -5,6 +5,8 @@
 **Scope:** Official MathWorks and GitHub sources only. This report does not change
 source code or Simulink models.
 
+> **Archived internal record.** This document tracks how the project was planned and executed. It is kept for provenance; the evaluator-facing documents are listed in the [documentation table](../../README.md#-documentation).
+
 ## 1. Source and evidence policy
 
 The project brief is the MathWorks Challenge Project Hub entry for **Solar

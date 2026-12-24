@@ -2,6 +2,8 @@
 
 ## Solar Tracker Control Simulation
 
+> **Archived internal record.** This document tracks how the project was planned and executed. It is kept for provenance; the evaluator-facing documents are listed in the [documentation table](../../README.md#-documentation).
+
 ---
 
 ## 1. Project Overview
@@ -192,7 +194,7 @@ Technical specifications and system architecture will be documented after the co
 ## 9. Current Focus
 
 Week 1 of the dated schedule: close Gate G1 by reviewing
-[Requirements Checklist](REQUIREMENTS_CHECKLIST.md) and the dual-axis
+[Requirements Checklist](../REQUIREMENTS_CHECKLIST.md) and the dual-axis
 requirements baseline.
 
 The explicit DC-motor axis plant is built and verified against closed-form

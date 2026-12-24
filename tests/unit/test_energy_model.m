@@ -128,8 +128,8 @@ classdef test_energy_model < matlab.unittest.TestCase
 
         function testActuatorHoldingCurrent(testCase)
             % At tilt 0 the panel centre of mass gives m*g*L = 5.886 N*m.
-            % With the 150:1, 70 % elevation gear and Kt = 0.05 N*m/A the
-            % motor needs 1.12 A, and Ra = 1.2 ohm gives about 1.5 W.
+            % With the 150:1, 70 % elevation gear and Kt = 30.2 mN*m/A the
+            % motor needs 1.86 A, and Ra = 0.299 ohm gives about 1.03 W.
             cfg = project_config();
             p.elevation.gearRatio = cfg.tracker.elevation.gearRatio;
             p.elevation.gearEfficiency = ...
@@ -154,8 +154,8 @@ classdef test_energy_model < matlab.unittest.TestCase
                 time, [0; 0], [0; 0], p);
 
             testCase.verifyEqual(details.elevation.current_A(1), ...
-                1.1211, 'AbsTol', 1e-3);
-            testCase.verifyEqual(power(1), 1.508, 'AbsTol', 1e-2);
+                1.8562, 'AbsTol', 1e-3);
+            testCase.verifyEqual(power(1), 1.030, 'AbsTol', 1e-2);
         end
     end
 end

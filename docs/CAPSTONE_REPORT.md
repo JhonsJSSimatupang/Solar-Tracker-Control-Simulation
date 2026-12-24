@@ -36,10 +36,10 @@ filtered derivative, clamped integrator, and rate limiter close around them. A
 quasi-static motor model then subtracts actuator energy from captured energy.
 
 On the equinox, dual-axis tracking captures 2.449 kWh against 1.836 kWh for a
-fixed panel at its optimum tilt, a +33.4 % gain. The tracker spends 0.036 kWh
-on its motors, so the net gain is +31.4 %. The closed loops settle in 7.4 s and
-7.2 s with 8.1 % and 6.8 % overshoot, steady-state error below 0.02°, and
-tracking RMSE below 0.011°. The main limitation is that irradiance is
+fixed panel at its optimum tilt, a +33.4 % gain. The tracker spends 0.025 kWh
+on its motors, so the net gain is +32.0 %. The closed loops settle in 9.2 s and
+8.6 s with 8.0 % and 5.9 % overshoot, steady-state error below 0.01°, and
+tracking RMSE below 0.008°. The main limitation is that irradiance is
 clear-sky only and the daily energy study uses a reduced-order model; the
 physical motor model is validated over short horizons instead.
 
@@ -129,7 +129,7 @@ very different voltage-to-angle gains:
 | Model | `Kp` | `Ki` | `Kd` | Filter `wf` | Step (s) | Purpose |
 |---|---:|---:|---:|---:|---|---|
 | Reduced order | 1.0 | 0.1 | — | — | 1.0 s | 24 h energy study |
-| Simscape plant | 1.2 | 0.3 | 0.2 | 20 rad/s | 0.01 s | Control and actuator validation |
+| Simscape plant | 1.2 | 0.2 | 0.2 | 20 rad/s | 0.01 s | Control and actuator validation |
 
 Two features of the tuning are worth recording because both were found by
 simulation rather than by inspection. First, the derivative filter must be
@@ -137,7 +137,8 @@ written as `Kd·wf·s/(s + wf)`. With a numerator of `Kd` alone the effective
 derivative gain is attenuated by `wf`, which hid a factor-of-20 error and
 produced 74–124 % overshoot. Second, the voltage rate limiter dominated the
 transient: at 48 V/s it delayed braking by about half a second on a 30° step.
-Raising it to 2400 V/s reduced azimuth overshoot from 36 % to 8.1 %.
+Raising it to 2400 V/s reduced azimuth overshoot from 36 % to 8.1 % (measured with
+the preliminary motor; with the datasheet motor `Ki` was then lowered to 0.2).
 
 The elevation loop also rejects a gravity torque `m·g·L·cos(tilt)` that is
 largest when the panel is horizontal, and the azimuth loop rejects a constant
@@ -201,8 +202,14 @@ model and the open-loop verification harness, so the plant equations are
 defined once.
 
 ### 4.4 Entry Point
-- `run_project.m` flow: path setup → parameters → trajectory → simulation →
-  metrics → figure.
+- `run_project.m` flow: environment check → parameters → solar reference →
+  model files → 24 h baseline simulation → results → plant verification →
+  plant validation → daily energy → annual energy → unit suite.
+- Every stage is reported as PASS, FAIL, or SKIP, and a failed stage ends the
+  run with an error naming that stage.
+- `Profile` selects "full" (all stages) or "quick" (no energy, no unit suite);
+  `RebuildModels` defaults to false so a run leaves the committed `.slx` files
+  untouched.
 
 ---
 
@@ -239,9 +246,9 @@ Result: 50 passed, 0 failed, 0 incomplete.
 
 | Check | Reference | Result |
 |---|---|---:|
-| No-load steady-state speed at 24 V | 458.015 rad/s | 457.955 rad/s (0.01 %) |
-| Armature current ceiling | 5 A | 5.000 A |
-| Speed rise time | 0.371 s | 0.371 s (0.1 %) |
+| No-load steady-state speed at 24 V | 796.708 rad/s | 792.163 rad/s (0.57 %) |
+| Armature current ceiling | 6 A | 6.000 A |
+| Speed rise time | 0.268 s | 0.267 s (0.1 %) |
 | Bus ceiling, 30 V command through 24 V bus | 24 V | 24.000 V |
 
 `models/validate_tracker_plant.m` closes the loops and runs a 30° / 45° step
@@ -280,18 +287,18 @@ On the Simscape plant the loops meet every step criterion:
 
 | Metric | Azimuth | Tilt | Criterion |
 |---|---:|---:|---|
-| Rise time 10–90 % | 0.48 s | 0.57 s | ≤ 10 s |
-| Overshoot | 8.07 % | 6.84 % | ≤ 10 % |
-| Settling time (2 %) | 7.43 s | 7.18 s | ≤ 20 s |
-| Steady-state error | 0.011° | 0.007° | ≤ 0.2° |
-| Peak armature current | 5.000 A | 5.000 A | ≤ 5.1 A |
+| Rise time 10–90 % | 0.52 s | 0.56 s | ≤ 10 s |
+| Overshoot | 8.05 % | 5.93 % | ≤ 10 % |
+| Settling time (2 %) | 9.23 s | 8.57 s | ≤ 15 s |
+| Steady-state error | 0.001° | 0.003° | ≤ 0.2° |
+| Peak armature current | 6.000 A | 6.000 A | ≤ 6.1 A |
 
-The peak current sits exactly at the 5 A driver limit on both axes, which
+The peak current sits exactly at the 6 A driver limit on both axes, which
 confirms that the current window is active during the move and that the
 controller is not asking for torque the drive cannot deliver.
 
-Tracking on the same plant gives 0.0108° azimuth RMSE and 0.0099° tilt RMSE,
-with maxima of 0.347° and 0.310°. These are two orders of magnitude below the
+Tracking on the same plant gives 0.0079° azimuth RMSE and 0.0066° tilt RMSE,
+with maxima of 0.298° and 0.245°. These are two orders of magnitude below the
 reduced-order baseline errors, because the plant model runs at 10 ms instead of
 1 s and does not include the deadband and stow transitions of the daily model.
 
@@ -303,18 +310,24 @@ Daily energy on 2026-03-21, 5-minute sampling, 1.6 m² panel, 18 % efficiency,
 | Configuration | PV (kWh) | Actuator (kWh) | Net (kWh) | PV gain | Net gain |
 |---|---:|---:|---:|---:|---:|
 | Fixed, tilt 8° | 1.836 | 0 | 1.836 | — | — |
-| Single-axis azimuth, tilt 43° | 2.299 | 0.009 | 2.289 | +25.2 % | +24.7 % |
-| Dual-axis | 2.449 | 0.036 | 2.413 | +33.4 % | +31.4 % |
+| Single-axis azimuth, tilt 43° | 2.299 | 0.006 | 2.292 | +25.2 % | +24.9 % |
+| Dual-axis | 2.449 | 0.025 | 2.424 | +33.4 % | +32.0 % |
 
 The actuator term is estimated from a quasi-static torque balance using the
 same motor and gear parameters as the Simscape plant. The dual-axis tracker
-spends 36 Wh/day, most of it holding the panel against gravity at night on the
+spends 25 Wh/day, much of it holding the panel against gravity at night on the
 conservative assumption of a non-self-locking worm gear. The net gain remains
-+31.4 %, so the tracker is worth its own energy on this day.
++32.0 %, so the tracker is worth its own energy on this day.
 
 Seasonally, the dual-axis net gain is +37.9 % on 2026-06-21 and +44.9 % on
 2026-12-21. The annual direct-beam proxy gives a higher +43.4 %, because it
 ignores diffuse light and ground reflection.
+
+Every number in this section is a clear-sky estimate from an analytical
+irradiance model, not measured performance. Real days lose 20–50 % of the
+direct beam to clouds, so the gains above are an upper bound for Malang; the
+daily model is the more defensible figure because it includes isotropic
+diffuse light.
 
 **Source:** `results/metrics/daily_energy_comparison.csv`,
 `results/metrics/axis_comparison.csv`
@@ -354,13 +367,13 @@ Include:
 The project set out to build a dual-axis tracker in simulation and to answer
 whether tracking is worth its own actuator energy. It is: on the equinox the
 dual-axis tracker captures 2.449 kWh against 1.836 kWh for a fixed panel and
-spends 0.036 kWh moving and holding itself, for a net gain of +31.4 %. The
-single-axis azimuth case captures less but also spends less, at +24.7 % net.
+spends 0.025 kWh moving and holding itself, for a net gain of +32.0 %. The
+single-axis azimuth case captures less but also spends less, at +24.9 % net.
 
 The control loops meet every stated criterion on the explicit motor and gear
-plant: 8.07 % and 6.84 % overshoot, 7.43 s and 7.18 s settling, steady-state
-error below 0.02°, and tracking RMSE below 0.011°. The plant itself matches
-closed-form theory to better than 0.2 % on steady-state speed and rise time, and
+plant: 8.05 % and 5.93 % overshoot, 9.23 s and 8.57 s settling, steady-state
+error below 0.01°, and tracking RMSE below 0.008°. The plant itself matches
+closed-form theory to better than 0.6 % on steady-state speed and rise time, and
 the current and voltage ceilings hold exactly.
 
 The main limitations are the clear-sky irradiance model, the reduced-order
@@ -435,4 +448,4 @@ status.
 
 ---
 
-_Last updated: 2026-11-11_
+_Last updated: 2026-11-12_

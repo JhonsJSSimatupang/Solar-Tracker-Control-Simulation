@@ -1,0 +1,20 @@
+Check,Value,Unit,Limit,Pass
+Azimuth step overshoot,7.06860218407963,%,10,1
+Azimuth step settling (2 %),2.49782690826229,s,15,1
+Azimuth step final error,0.0131377670890984,deg,0.2,1
+Tilt step overshoot,7.35175104053871,%,10,1
+Tilt step settling (2 %),4.86,s,15,1
+Tilt step final error,0.00437316953842171,deg,0.2,1
+Tilt down-step overshoot,8.38478745314895,%,10,1
+Tilt down-step settling (2 %),5.39,s,15,1
+Tilt down-step final error,0.041692698059336,deg,0.2,1
+Largest panel tilt,84.1768971797425,deg,85,1
+Panel azimuth at yaw zero,90,deg,NaN,1
+North calibration error,2.8421709430404e-14,deg,0.5,1
+Azimuth tracking RMS error,0.0156868999575394,deg,0.5,1
+Tilt tracking RMS error,0.11112784014429,deg,0.5,1
+Pointing RMS error,0.111688690100387,deg,1,1
+Pointing max error,0.242451290117224,deg,NaN,1
+Peak azimuth motor current,5.99246832002602,A,6.12,1
+Peak tilt motor current,5.30536131031744,A,6.12,1
+Peak motor voltage,20.3256750042155,V,24,1

@@ -2,6 +2,11 @@
 
 ## Solar Tracker Control Simulation
 
+> **Revised 2026-12-24:** recalculated for the maxon RE 40 148867 motor
+> ([manufacturer data](https://www.maxongroup.com/maxon/view/product/148867),
+> marked *not recommended for new designs*). The torque margin fell from 1.54
+> to about 1.11.
+>
 > **Status:** Preliminary sizing complete (2026-11-09). The results select the
 > gear ratios and verify that the preliminary motors meet the torque, current,
 > and speed requirements. The dynamic model at Gate G3 confirms the values.
@@ -56,11 +61,11 @@ dynamic simulation.
 | Azimuth gear ratio, `i_az` | 100:1 | — | Preliminary selection |
 | Elevation gear ratio, `i_el` | 150:1 | — | Preliminary selection |
 | Gear efficiency, `η` | 0.70 | — | Worm-gear estimate |
-| Motor rated voltage | 24 | V | Preliminary selection |
-| Armature resistance, `R` | 1.2 | Ω | Preliminary selection |
-| Torque constant, `K_t` | 0.05 | N·m/A | Preliminary selection |
-| Back-EMF constant, `K_b` | 0.05 | V·s/rad | Preliminary selection |
-| Current limit, `I_lim` | 5.0 | A | Driver limit |
+| Motor rated voltage | 24 | V | maxon datasheet |
+| Armature resistance, `R` | 0.299 | Ω | maxon datasheet |
+| Torque constant, `K_t` | 0.0302 | N·m/A | maxon datasheet |
+| Back-EMF constant, `K_b` | 0.030124 | V·s/rad | from 317 rpm/V |
+| Current limit, `I_lim` | 6.0 | A | Motor nominal current |
 
 The inertia values include the panel, frame, mounting hardware, and bearings.
 They are larger than the thin-plate geometric estimates because the frame and
@@ -199,7 +204,7 @@ is higher because the gravity load is higher; the motor torque is almost the
 same on both axes. This is convenient for using the same motor model on both
 axes.
 
-The preliminary motor has a torque constant `K_t = 0.05 N·m/A`, so the required
+The motor has a torque constant `K_t = 0.0302 N·m/A`, so the required
 current is:
 
 ```text
@@ -208,10 +213,10 @@ I = τ_motor / K_t
 
 | Axis | Required current | Current limit | Margin |
 |---|---:|---:|---:|
-| Azimuth | 3.257 A | 5.0 A | 1.743 A |
-| Elevation | 3.250 A | 5.0 A | 1.750 A |
+| Azimuth | 5.393 A | 6.0 A | 0.607 A |
+| Elevation | 5.380 A | 6.0 A | 0.620 A |
 
-Both axes use about 65% of the current limit at the worst-case design point.
+Both axes use about 90% of the current limit at the worst-case design point.
 
 ---
 
@@ -222,22 +227,24 @@ Both axes use about 65% of the current limit at the worst-case design point.
 At the current limit, the motor produces:
 
 ```text
-τ_stall = K_t I_lim = 0.05 × 5 = 0.25 N·m
+τ_lim = K_t I_lim = 0.0302 × 6 = 0.1812 N·m
 ```
 
 The maximum output torque at the current limit is:
 
 ```text
-τ_out,max = τ_stall i η
+τ_out,max = τ_lim i η
 ```
 
 | Axis | `τ_out,max` | `τ_out` required | Torque margin |
 |---|---:|---:|---:|
-| Azimuth | 0.25 × 100 × 0.70 = 17.50 N·m | 11.400 N·m | 1.535 |
-| Elevation | 0.25 × 150 × 0.70 = 26.25 N·m | 17.061 N·m | 1.539 |
+| Azimuth | 0.1812 × 100 × 0.70 = 12.68 N·m | 11.400 N·m | 1.113 |
+| Elevation | 0.1812 × 150 × 0.70 = 19.03 N·m | 17.061 N·m | 1.115 |
 
-Both margins are greater than 1.5. The tracker can accelerate at the design
-rate and reject the wind allowance without exceeding the current limit.
+Both margins are above 1 but small (about 1.11). The motors meet the design
+case within their nominal current, with little reserve beyond the wind
+allowance already included. A higher gear ratio or a larger motor would restore
+a margin of 1.5.
 
 ### 8.2 Speed margin
 
@@ -249,16 +256,15 @@ The motor speed at the design slew rate is:
 
 | Axis | `ω_out` | `i` | `ω_motor` | Motor speed | No-load speed | Speed margin |
 |---|---:|---:|---:|---:|---:|---:|
-| Azimuth | 0.03491 rad/s | 100 | 3.491 rad/s | 33.3 rpm | 4584 rpm | 137.5 |
-| Elevation | 0.03491 rad/s | 150 | 5.236 rad/s | 50.0 rpm | 4584 rpm | 91.7 |
+| Azimuth | 0.03491 rad/s | 100 | 3.491 rad/s | 33.3 rpm | 7608 rpm | 228.2 |
+| Elevation | 0.03491 rad/s | 150 | 5.236 rad/s | 50.0 rpm | 7608 rpm | 152.2 |
 
-The no-load speed is `V_rated / K_b = 24 / 0.05 = 480 rad/s = 4584 rpm`.
+The no-load speed is `V_rated / K_b = 24 / 0.030124 = 796.7 rad/s = 7608 rpm`.
 
 The speed margin is very large. The gear ratios were selected for torque, not
 speed. The motors will operate at a low duty cycle during tracking, which is
-good for efficiency but means the motor is speed-oversized. A smaller, faster
-motor could be selected at Gate G3 if the gearbox allows it; the current
-selection is conservative and keeps the design simple.
+good for efficiency but means the motor is speed-oversized. A higher gear ratio
+would use that spare speed to raise the torque margin.
 
 ### 8.3 Voltage margin
 
@@ -270,10 +276,10 @@ V_req = I R + K_b ω_motor
 
 | Axis | `I R` | `K_b ω_motor` | `V_req` | Rated voltage | Margin |
 |---|---:|---:|---:|---:|---:|
-| Azimuth | 3.9086 V | 0.1745 V | 4.083 V | 24 V | 19.917 V |
-| Elevation | 3.8997 V | 0.2618 V | 4.161 V | 24 V | 19.839 V |
+| Azimuth | 1.612 V | 0.105 V | 1.718 V | 24 V | 22.282 V |
+| Elevation | 1.609 V | 0.158 V | 1.766 V | 24 V | 22.234 V |
 
-The required voltage is only about 17% of the rated voltage. The controller
+The required voltage is only about 7% of the rated voltage. The controller
 will use PWM to regulate the motor, so the large voltage margin is not a
 problem. It does confirm that the motor can reach the design speed with the
 available supply.
@@ -294,16 +300,16 @@ available supply.
 | Gear ratio | 100:1 | 150:1 |
 | Gear efficiency | 0.70 | 0.70 |
 | Motor torque | 0.1629 N·m | 0.1625 N·m |
-| Motor current | 3.257 A | 3.250 A |
-| Current limit | 5.0 A | 5.0 A |
-| Current margin | 1.743 A | 1.750 A |
-| Maximum output torque | 17.50 N·m | 26.25 N·m |
-| Torque margin | 1.535 | 1.539 |
+| Motor current | 5.393 A | 5.380 A |
+| Current limit | 6.0 A | 6.0 A |
+| Current margin | 0.607 A | 0.620 A |
+| Maximum output torque | 12.68 N·m | 19.03 N·m |
+| Torque margin | 1.113 | 1.115 |
 | Motor speed at 2°/s | 33.3 rpm | 50.0 rpm |
-| No-load speed | 4584 rpm | 4584 rpm |
-| Speed margin | 137.5 | 91.7 |
-| Voltage required | 4.083 V | 4.161 V |
-| Voltage margin | 19.917 V | 19.839 V |
+| No-load speed | 7608 rpm | 7608 rpm |
+| Speed margin | 228.2 | 152.2 |
+| Voltage required | 1.718 V | 1.766 V |
+| Voltage margin | 22.282 V | 22.234 V |
 
 All margins are positive. The preliminary design passes the static sizing
 check.
@@ -320,29 +326,26 @@ requires:
 
 ```text
 τ_motor = 5.886 / (150 × 0.70) = 0.05606 N·m
-I_hold  = 0.05606 / 0.05 = 1.121 A
-P_hold  = I_hold² R = 1.121² × 1.2 = 1.508 W
+I_hold  = 0.05606 / 0.0302 = 1.856 A
+P_hold  = I_hold² R = 1.856² × 0.299 = 1.030 W
 ```
 
 If the motor is energized continuously at tilt 0° for 12 hours, the holding
-energy is about 18.1 Wh. This is small compared with the daily panel energy
+energy is about 12.4 Wh. This is small compared with the daily panel energy
 (about 1.4 kWh for a 1.6 m² panel at 18% efficiency and 5 kWh/m²/day), but it
 is avoidable. A worm gear with a self-locking lead angle or a holding brake
 would let the motor de-energize when the axis is stationary. The Gate G3 model
 will compare the two options.
 
-At tilt 85°, the holding current falls to 0.098 A (0.011 W), because the
+At tilt 85°, the holding current falls to 0.162 A (0.008 W), because the
 gravity torque is almost zero.
 
 ### 10.2 Speed margin
 
 The speed margin is large because the gear ratios are torque-driven. The motor
 will run at 33–50 rpm at the design slew rate, while its no-load speed is
-4584 rpm. This is acceptable for a preliminary design, but it suggests that a
-smaller motor or a lower gear ratio could be used. The trade-off is torque
-margin: reducing the gear ratio reduces the output torque at the current limit.
-The current selection keeps a torque margin of about 1.5, which is a reasonable
-reserve for wind gusts and model uncertainty.
+7608 rpm. The torque margin of about 1.11 is the binding constraint, so a
+higher gear ratio is the first change to consider if more reserve is needed.
 
 ### 10.3 First-order actuator energy estimate
 
@@ -356,14 +359,14 @@ this estimate:
 
 ```text
 τ_motor = 1.0 / (100 × 0.70) = 0.01429 N·m
-I       = 0.01429 / 0.05 = 0.2857 A
-V       = 0.2857 × 1.2 + 0.05 × 3.491 = 0.5174 V
-P       = 0.2857 × 0.5174 = 0.1478 W
+I       = 0.01429 / 0.0302 = 0.4730 A
+V       = 0.4730 × 0.299 + 0.030124 × 3.491 = 0.2466 V
+P       = 0.4730 × 0.2466 = 0.1167 W
 ```
 
-Energy per move = 0.1478 W × 0.25 s = 0.037 J. With 720 moves per day (360° of
-azimuth at 0.5° per move), the azimuth tracking energy is about 26.6 J
-(0.007 Wh). The elevation axis makes fewer moves and consumes a similar order
+Energy per move = 0.1167 W × 0.25 s = 0.029 J. With 720 moves per day (360° of
+azimuth at 0.5° per move), the azimuth tracking energy is about 21.0 J
+(0.006 Wh). The elevation axis makes fewer moves and consumes a similar order
 of magnitude, plus the holding energy discussed above.
 
 This estimate is deliberately rough. It ignores acceleration peaks, wind
@@ -381,9 +384,8 @@ gain.
   computes the actual mass distribution and replaces them.
 - The wind torque is a static allowance, not a gust model. The scenario tests
   will apply a time-varying wind disturbance.
-- The motor parameters are representative values, not a selected commercial
-  motor. The final motor and gearbox are selected at Gate G3 after the dynamic
-  simulation.
+- The motor is a catalogue part (maxon RE 40 148867), marked by maxon as not
+  recommended for new designs. No gearbox has been selected from a catalogue.
 - The gear efficiency is a single constant. Worm-gear efficiency varies with
   load, speed, and lead angle; the simulation uses a constant efficiency and a
   friction torque.

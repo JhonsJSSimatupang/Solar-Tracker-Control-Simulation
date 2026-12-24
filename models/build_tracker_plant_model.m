@@ -188,7 +188,7 @@ add_block('simulink/Math Operations/Sum', [modelName '/' axisName 'ErrorSum'], .
 add_pid_controller(modelName, [axisName 'Controller'], c, y);
 
 p.Jload = inertia;
-p.Jmotor = 1e-5;
+p.Jmotor = actuator.rotorInertia;
 p.N = tracker.gearRatio;
 p.eta = tracker.gearEfficiency;
 p.B = actuator.viscousFriction;

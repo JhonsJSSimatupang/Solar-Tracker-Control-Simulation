@@ -44,7 +44,9 @@ failed = results(~results.Pass, :);
 assert(isempty(failed), '%d plant check(s) failed.', height(failed));
 
 %% 6. Baseline simulation - 24 hours, writes metrics and figure
-[simOut, metrics] = run_project();
+% Section 5 already ran the plant, so this call keeps to the reduced-order
+% model. Remove the option to run both halves here.
+[simOut, metrics] = run_project('IncludePlant', false, 'Profile', 'quick');
 disp(metrics)
 
 %% 7. Daily energy comparison - fixed, single-axis, dual-axis
@@ -71,7 +73,7 @@ assert(passed == numel(unitResults), 'Some unit tests failed.');
 %% 11. Full test suite - seven stages, including the annual analysis
 run_all_tests('IncludeAnalysis', true);
 
-%% 12. Everything at once - same as the one-command entry point
-% Running this section repeats the steps above. It is here so that the file
-% can also be used as a single click check of the whole project.
+%% 12. Everything at once - developer smoke test
+% Running this section repeats the steps above. It is a developer smoke test
+% only; the documented entry point for the project is RUN_PROJECT.
 run_everything();

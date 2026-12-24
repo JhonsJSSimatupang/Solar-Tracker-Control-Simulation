@@ -11,7 +11,7 @@
 > requirement: the project brief, the Challenge Project Hub wiki, the
 > Submission Instructions, the Repository Guidelines, and the Generative AI
 > Guidelines. The full source analysis is in
-> [Milestone 1 — Official Project Research](references/MILESTONE_1_PROJECT_RESEARCH.md).
+> [Milestone 1 — Official Project Research](archive/MILESTONE_1_PROJECT_RESEARCH.md).
 
 ---
 
@@ -39,7 +39,7 @@ every participant regardless of project.
 | R-02 | Publish a **public GitHub repository** with a **BSD 2-Clause or MIT** license. | Submission Instructions A1 | Public repo `JhonsJSSimatupang/Solar-Tracker-Control-Simulation`; [LICENSE](../LICENSE) is BSD 2-Clause. | **Met** |
 | R-03 | Upload the MATLAB/Simulink solution and submit the evaluation form using the registration email. | Submission Instructions A2–A3 | Submission action, not a repository artifact. | External |
 | R-04 | Root `README.md` must describe the project, setup, run steps, results, dependencies, and external tools. | Repository Guidelines B1 | [README](../README.md): Overview, Objectives, Technologies, Prerequisites, Installation, Simulation and Testing, Simulation Results, Documentation. | **Met** |
-| R-05 | Provide **one minimally interactive entry point** (`.m`, `.mlx`, or `.mlapp`) that loads data, initializes models, runs the pipeline, and displays results. | Repository Guidelines B2 | [`run_project.m`](../run_project.m) loads `setup_project`, builds the trajectory, runs `models/solar_tracker.slx`, computes metrics, writes and displays the figure. | **Met** |
+| R-05 | Provide **one minimally interactive entry point** (`.m`, `.mlx`, or `.mlapp`) that loads data, initializes models, runs the pipeline, and displays results. | Repository Guidelines B2 | [`run_project.m`](../run_project.m): one call from any folder runs eleven stages — environment, configuration, solar reference, model check, 24 h baseline, results, Simscape plant verification and validation, daily energy, annual energy, unit suite — prints a PASS/FAIL/SKIP table, and writes figures and metrics under `results/`. Verified in a fresh session from a different working folder; a 24 h baseline plus plant and energy stages take about 4 minutes, and `'Profile','quick'` cuts that to about 90 s. | **Met** |
 | R-06 | Include a small self-contained sample dataset when input data are required; document downloads for larger data. | Repository Guidelines B3 | No external input data are required. Solar position and irradiance are generated in code, so the condition does not apply. | **Not applicable** |
 | R-07 | List required toolboxes, blocksets, add-ons, and external libraries, with installation instructions. | Repository Guidelines B5 | [README — Prerequisites](../README.md#-getting-started) and [Environment Setup](SETUP.md) list every product; no external executables or Python libraries are used. | **Met** |
 | R-08 | Include a quick test/demo with expected outputs. MATLAB unit tests are optional. | Repository Guidelines B6 | `tests/run_unit_tests.m` (50 tests); [Test Plan](TEST_PLAN.md); expected metrics in [README](../README.md#-simulation-results). | **Met** |
@@ -49,7 +49,7 @@ every participant regardless of project.
 
 The repository has not yet been cloned into a fresh folder and executed from
 scratch. This is scheduled in the final verification week (see
-[Project Plan — Schedule](PROJECT_PLAN.md#6-dated-schedule-to-submission)).
+[Project Plan — Schedule](archive/PROJECT_PLAN.md#6-dated-schedule-to-submission)).
 
 ---
 
@@ -61,6 +61,7 @@ These are specific to **Solar Tracker Control Simulation (Project 249)**.
 |---|---|---|---|---|
 | P-01 | Design and implement a controller for a **multi-axis solar tracker** that optimizes the panel/sun **angle of incidence** for energy absorption. | Project brief | [System Design](SYSTEM_DESIGN.md); `src/sun_position/angle_of_incidence.m`; two PID loops. | **Met** (baseline) |
 | P-02 | Implement **at least one mechanical axis**, add an appropriate **motor/electrical model**, design an **axis controller**, calculate an **optimal target position**, and **validate controller and motor through simulation**. | Project brief | Two mechanical axes and DC-motor plants: `models/build_axis_plant.m`, verified against closed-form results in `models/verify_axis_plant.m` (T1–T4). Axis controllers: full PID in `models/build_tracker_plant_model.m`. Optimal target: `src/sun_position/target_angles.m`. Tracker-level validation: `models/validate_tracker_plant.m`, 14/14 checks pass. | **Met** |
+| P-04 | Use the *Worm and Gear Constraint Block - Solar Tracker* Simscape Multibody example as the foundation. | Project brief | `models/solar_tracker_closed_loop.slx`, checked by `src/multibody/run_multibody_tracking.m` (19 checks): both axes closed-loop with PID; panel azimuth measured against the model north. Field calibration would still be needed on hardware. | **Met** |
 | P-03 | Axis concepts are **azimuth** (horizontal), **elevation** (vertical/solar altitude), and optional **polar/roll** compensation. | Project brief | Dual-axis azimuth–elevation baseline; third axis explicitly out of scope. | **Met** |
 
 ### P-02 evidence detail
@@ -76,9 +77,9 @@ an acceptable runtime:
 
 The plant itself is checked against closed-form results (steady-state speed,
 current ceiling, rise time, bus ceiling: 4/4 pass). The closed loops are
-checked with a step scenario and a two-hour tracking window: 8.07 % / 6.84 %
-overshoot, 7.43 s / 7.18 s settling, 0.011° / 0.007° steady-state error,
-0.0108° / 0.0099° tracking RMSE, and 5.000 A peak current on both axes (14/14
+checked with a step scenario and a two-hour tracking window: 8.05 % / 5.93 %
+overshoot, 9.23 s / 8.57 s settling, 0.001° / 0.003° steady-state error,
+0.0079° / 0.0066° tracking RMSE, and 6.000 A peak current on both axes (14/14
 checks pass). The tracking window is two hours rather than a full day because a
 10 ms fixed step over 24 h needs 8.6 million steps.
 
@@ -89,7 +90,7 @@ and the azimuth loop rejects a constant wind torque.
 
 ## 4. Recommended Practices (Not Official Rules)
 
-These are interpretations from [Milestone 1](references/MILESTONE_1_PROJECT_RESEARCH.md).
+These are interpretations from [Milestone 1](archive/MILESTONE_1_PROJECT_RESEARCH.md).
 They strengthen the submission but must not be described as MathWorks
 requirements.
 
@@ -117,7 +118,7 @@ following. They are project decisions, not compliance items.
 | U-05 | Irradiance dataset | Meinel clear-sky model, isotropic diffuse | `src/energy/` |
 | U-06 | Performance threshold | Internal targets only (RMS error ≤ 0.5°) | [System Design FR-06](SYSTEM_DESIGN.md#4-functional-requirements) |
 | U-07 | Number of axes beyond one | Two (azimuth + elevation) | [System Design — Scope](SYSTEM_DESIGN.md#2-scope) |
-| U-08 | Numerical grading rubric | Not published; no acceptance rule assumed | [Milestone 1 §6](references/MILESTONE_1_PROJECT_RESEARCH.md) |
+| U-08 | Numerical grading rubric | Not published; no acceptance rule assumed | [Milestone 1 §6](archive/MILESTONE_1_PROJECT_RESEARCH.md) |
 | U-09 | Submission-form specific fields | To be confirmed after registration | Private submission record |
 | U-10 | Four-month checkpoint details | Programme-level checkpoint, not project-specific | [Hub wiki](https://github.com/mathworks/MATLAB-Simulink-Challenge-Project-Hub/wiki/) |
 
@@ -147,29 +148,29 @@ These are this project's own FR/NFR identifiers from
 | FR-01 | Solar azimuth and elevation within 0.1° of NREL SPA/NOAA. | **Done** | `tests/unit/test_solar_position.m` (10/10) |
 | FR-02 | Target angles with clamping and night stow. | **Done** | `tests/unit/test_target_angles.m` (5/5) |
 | FR-03 | Deadband and mode logic without chattering. | **Done** | `tests/unit/test_mode_logic.m` (15/15) |
-| FR-04 | Azimuth 30° step: settle ≤ 15 s, overshoot ≤ 10%, SSE ≤ 0.2°. | **Open** | Needs the physical plant. |
-| FR-05 | Tilt 20° step: settle ≤ 15 s, overshoot ≤ 10%, SSE ≤ 0.2°. | **Open** | Needs the physical plant. |
-| FR-06 | RMS azimuth and tilt error ≤ 0.5° over a clear day. | **Partial** | Baseline gain plant: 0.187° / 0.078°; must be re-verified on the Simscape plant. |
-| FR-07 | Motor speed and torque follow the motor equations; voltage and current limited. | **Partial** | `models/verify_axis_plant.m`: steady state 0.01%, current ceiling exact at 5.000 A, rise time 0.2%. Voltage is not yet limited to the bus value — DEF-005 (open). |
+| FR-04 | Azimuth 30° step: settle ≤ 15 s, overshoot ≤ 10%, SSE ≤ 0.2°. | **Done** | `models/validate_tracker_plant.m` on the Simscape plant: 9.23 s, 8.05%, 0.001°. |
+| FR-05 | Tilt 20° step: settle ≤ 15 s, overshoot ≤ 10%, SSE ≤ 0.2°. | **Done** | Tested with a stricter 45° tilt step: 8.57 s, 5.93%, 0.003°. |
+| FR-06 | RMS azimuth and tilt error ≤ 0.5° over a clear day. | **Done** | Reduced-order model 0.187° / 0.078° over 24 h; Simscape plant 0.0079° / 0.0066° over a 2 h window. |
+| FR-07 | Motor speed and torque follow the motor equations; voltage and current limited. | **Done** | `models/verify_axis_plant.m`: steady state 0.57%, current ceiling 6.000 A, rise time 0.1%, bus clamp 24.000 V (DEF-005 closed). |
 | FR-08 | Two-axis mechanics move correctly, respect limits, no singularities at 0°–85°. | **Partial** | Rotational dynamics and gear reflection verified; joint hard stops and tracker-level integration pending |
-| FR-09 | Angle of incidence and POA irradiance within 1% of hand calculations. | **Done** | `tests/unit/test_energy_model.m` (10/10) |
-| FR-10 | Captured and consumed energy within 1%; actuator energy included. | **Partial** | Captured energy verified; actuator energy pending. |
-| FR-11 | Clear, cloudy, rainy, sunrise, sunset, night scenarios run without solver errors. | **Open** | Scenario tests pending. |
-| FR-12 | Motor or sensor fault detected; tracker enters safe state. | **Partial** | Fault mode exists in `tracker_mode_logic.m`; scenario test pending. |
-| FR-13 | `run_project.m` regenerates figures and metrics from a clean clone. | **Done** | Full-day run verified; clean-clone repeat pending under R-09. |
+| FR-09 | Angle of incidence and POA irradiance within 1% of hand calculations. | **Done** | `tests/unit/test_energy_model.m` (11/11) |
+| FR-10 | Captured and consumed energy within 1%; actuator energy included. | **Done** | `tracker_actuator_energy.m` in the daily comparison; dual-axis net gain +32.0% after 0.025 kWh of actuator energy. |
+| FR-11 | Clear, cloudy, rainy, sunrise, sunset, night scenarios run without solver errors. | **Done** | `src/scenarios/run_weather_scenarios.m`: 38/38 checks. Synthetic cloud profiles; the Simscape plant runs five windows, not a full day. |
+| FR-12 | Motor or sensor fault detected; tracker enters safe state. | **Done** | `src/scenarios/run_fault_scenarios.m` on `models/solar_tracker_faults.slx`: 38/38 checks, seven faults. Needs holding brakes; no sensor noise modelled. |
+| FR-13 | `run_project.m` regenerates figures and metrics from a clean clone. | **Partial** | Full-day run verified; clean-clone repeat pending under R-09. |
 
 ### Non-functional requirements
 
 | ID | Requirement | Status | Evidence / gap |
 |---|---|---|---|
-| NFR-01 | Single entry point, no manual steps. | **Done** | `run_project.m` |
+| NFR-01 | Single entry point, no manual steps. | **Done** | `run_project.m` runs fourteen stages (environment, configuration, solar reference, models, baseline, results, plant verification, plant validation, multibody tracking, daily energy, annual energy, weather scenarios, fault scenarios, unit suite) and returns a PASS/FAIL/SKIP table as its third output. |
 | NFR-02 | Clean-install reproducibility. | **Partial** | Verified on two installations (R2026a, R2026b) with identical metrics — TEST_PLAN §2.1. Clean-clone verification from a fresh folder still pending. |
-| NFR-03 | Centralized parameters, no hard-coded design values. | **Partial** | `project_config.m` centralizes values and blocks reference `cfg.*`, but four declared parameters (`Kd`, `rateLimit`, `filterCoefficient`, `controllerSampleTime`) are never read — DEF-006. |
+| NFR-03 | Centralized parameters, no hard-coded design values. | **Done** | `project_config.m` centralizes values and every block parameter resolves from `cfg.*`. The plant builder reads `rateLimit`, `controllerSampleTime`, `plantKd`, and `plantFilterCoefficient` (DEF-006). The reduced-order baseline is a PI, so it never had a derivative term; the two unused knobs `cfg.controller.*.Kd` and `.filterCoefficient` were deleted on 2026-11-13 instead of being left as dead settings, and a baseline run plus 50/50 unit tests confirmed the removal. |
 | NFR-04 | Every requirement maps to a design element and a test. | **Done** | [Test Plan — Traceability](TEST_PLAN.md) |
 | NFR-05 | 24-hour simulation ≤ 10 minutes. | **Done** | Baseline full-day run ≈ 8 s. The Simscape plant runs 60 s of simulated time in ≈ 2.1 s of wall time; it is a short-horizon validation model and is never run for 24 h. |
 | NFR-06 | Code Analyzer no errors; Model Advisor no unresolved errors. | **Partial** | Code Analyzer clean; Model Advisor pending the final model. |
 | NFR-07 | README, design, test plan, and results complete and consistent. | **Partial** | Current documents consistent; report and video pending. |
-| NFR-08 | Every non-trivial AI-assisted change logged. | **Done** | AI-001…AI-012 |
+| NFR-08 | Every non-trivial AI-assisted change logged. | **Done** | AI-001…AI-020 |
 | NFR-09 | Offline test execution with synthetic inputs. | **Done** | No download in the test path. |
 | NFR-10 | Open-source license. | **Done** | BSD 2-Clause, 2026, Jhons Janner Samuel S. |
 
@@ -183,7 +184,7 @@ A submission is ready only when every row below is checked.
 |---|---|---|
 | Public repository with BSD 2-Clause or MIT license | Author | ✅ |
 | Root README with all required sections | Author | ✅ |
-| One-click entry point that runs end-to-end | Author | ✅ |
+| One-click entry point that runs end-to-end (baseline model and Simscape plant) | Author | ✅ |
 | Toolbox and dependency list with installation steps | Author | ✅ |
 | Quick test with expected outputs | Author | ✅ |
 | Physical motor and mechanical model (P-02) | Author | ✅ |
@@ -195,4 +196,4 @@ A submission is ready only when every row below is checked.
 
 ---
 
-_Last updated: 2026-11-11_
+_Last updated: 2026-11-12_

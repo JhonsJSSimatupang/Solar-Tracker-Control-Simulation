@@ -236,7 +236,8 @@ end
 
 function [status, detail] = localIntegration(projectRoot, checkReproducibility)
 try
-    [~, metrics] = run_project('ShowPlots', false, 'WriteFiles', false);
+    [~, metrics] = run_project('ShowPlots', false, 'WriteFiles', false, ...
+        'IncludePlant', false, 'Profile', 'quick');
 catch ME
     status = 'fail';
     detail = sprintf('simulation did not run: %s', ME.message);
@@ -279,7 +280,8 @@ end
 % Reproducibility: a fixed-step solver must give the same numbers twice.
 if checkReproducibility
     try
-        [~, second] = run_project('ShowPlots', false, 'WriteFiles', false);
+        [~, second] = run_project('ShowPlots', false, 'WriteFiles', false, ...
+            'IncludePlant', false, 'Profile', 'quick');
         if ~isequaln(metrics.Value, second.Value)
             problems(end + 1) = "two consecutive runs differ";
         end

@@ -4,10 +4,13 @@ function status = check_environment()
 %   STATUS = CHECK_ENVIRONMENT prints a table with the installation status of
 %   every product required by the Solar Tracker Control Simulation. Run this
 %   before starting the simulation work and record the result in
-%   docs/DEVELOPMENT_LOG.md.
+%   docs/archive/DEVELOPMENT_LOG.md.
 %
 %   STATUS is a struct with the fields Required, Optional, MissingRequired,
 %   and AllRequiredInstalled.
+
+% AI-assisted: product check drafted with OpenCode/DeepSeek.
+% Reviewed and tested by Jhons on 2026-11-12.
 
 % MATLAB and Simulink run the baseline model and every unit test.
 % Simscape and Simscape Electrical build the explicit DC-motor axis plant.

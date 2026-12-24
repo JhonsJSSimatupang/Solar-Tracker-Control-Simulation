@@ -204,7 +204,7 @@ for k = 1:numel(axes)
     blocks{k} = [
         local_row(scenario, 'Rise time 10-90%', riseTime, 's', '<= 10 s', riseTime <= 10)
         local_row(scenario, 'Overshoot', overshoot, '%', '<= 10 %', overshoot <= 10)
-        local_row(scenario, 'Settling time 2%', settleTime, 's', '<= 20 s', settleTime <= 20)
+        local_row(scenario, 'Settling time 2%', settleTime, 's', '<= 15 s', settleTime <= 15)
         local_row(scenario, 'Steady-state error', steadyState, 'deg', '<= 0.2 deg', steadyState <= 0.2)
         local_row(scenario, 'Peak current', peakCurrent, 'A', ...
             sprintf('<= %.1f A', 1.02 * limits(k)), peakCurrent <= 1.02 * limits(k))];

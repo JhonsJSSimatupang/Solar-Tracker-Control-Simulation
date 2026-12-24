@@ -15,6 +15,10 @@ function sizing = design_sizing(cfg, options)
 %
 %   See also PROJECT_CONFIG, COMPARE_TRACKER_AXES.
 
+% AI-assisted: sizing equations and report layout drafted with
+% OpenCode/DeepSeek.
+% Reviewed and tested by Jhons on 2026-11-12.
+
 arguments
     cfg struct
     options.verbose (1, 1) logical = true

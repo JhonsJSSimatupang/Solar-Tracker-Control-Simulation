@@ -189,6 +189,19 @@ The target generator converts the sun position into commands for both axes.
 | `CLOUD_HOLD` | Cloud cover above threshold | Hold position to save actuator energy |
 | `FAULT_SAFE` | Fault detected | Disable both motors and hold the axes; latch until reset |
 
+The weather scenarios (`src/scenarios/`) use a hold threshold of 0.7 cloud
+cover, a command rate limit of 2 deg/s, a software tilt limit of 84° and a
+continuous azimuth command (slew drive without an end stop). Irradiance under
+cloud follows Kasten and Czeplak (1980), adapted to start from the clear-sky
+diffuse fraction.
+
+Fault detection (`src/controllers/detect_axis_fault.m`, every 10 ms per axis):
+sensor out of range or jumping; voltage without current (open motor); high
+current without motion (stall); electrical speed estimate disagreeing with the
+sensor; following error above 5 deg. The safe state removes drive voltage,
+disconnects both motors and engages a holding brake on each axis. The brake is
+required: the worm gear is not assumed self-locking.
+
 The priority is `FAULT_SAFE`, then `NIGHT_STOW`, then `CLOUD_HOLD`, then the
 normal day modes. The reference implementation is
 `src/controllers/tracker_mode_logic.m`; the Stateflow chart or MATLAB Function
@@ -241,11 +254,11 @@ gains:
 | Model | `Kp` | `Ki` | `Kd` | `wf` (rad/s) | Purpose |
 |---|---|---|---|---|---|
 | `solar_tracker.slx` (reduced order) | 1.0 | 0.1 | — | — | 24 h energy study, PI only |
-| `solar_tracker_plant.slx` (Simscape) | 1.2 | 0.3 | 0.2 | 20 | Control and actuator validation |
+| `solar_tracker_plant.slx` (Simscape) | 1.2 | 0.2 | 0.2 | 20 | Control and actuator validation |
 
-Measured closed-loop behaviour on the Simscape plant: 8.07 % azimuth overshoot,
-6.84 % tilt overshoot, 7.43 s / 7.18 s settling, 0.011° / 0.007° steady-state
-error, and 5.000 A peak armature current on both axes (the current ceiling).
+Measured closed-loop behaviour on the Simscape plant: 8.05 % azimuth overshoot,
+5.93 % tilt overshoot, 9.23 s / 8.57 s settling, 0.001° / 0.003° steady-state
+error, and 6.000 A peak armature current on both axes (the current ceiling).
 
 The elevation loop additionally rejects the gravity torque of the panel. The
 gravity lever arm is `m·g·L·cos(tilt)`, so the disturbance is largest when the
@@ -361,8 +374,8 @@ The first-pass direct-beam proxy for Malang 2026 gives +43.4% for the ideal
 dual-axis case relative to the fixed optimum. The daily model, which includes
 diffuse and ground-reflected irradiance, gives +33.4% on 2026-03-21, +40.1% on
 2026-06-21, and +47.0% on 2026-12-21 for captured PV energy. After actuator
-energy the dual-axis gain is +31.4%, +37.9%, and +44.9% respectively; the
-tracker pays 36 Wh/day for its own motion on the equinox. The daily model is
+energy the dual-axis gain is +32.0%, +38.6%, and +45.5% respectively; the
+tracker pays 25 Wh/day for its own motion on the equinox. The daily model is
 the more realistic estimate; the annual proxy is retained as a fast screening
 tool.
 
@@ -430,8 +443,11 @@ Sign conventions:
 | 2026-11-09 | Panel tilt: no fixed tilt; set by the elevation axis. | The second axis removes the fixed-tilt compromise and lets the panel normal follow the sun. | Accepted (consequence of dual-axis) |
 | 2026-11-09 | Energy metric: net energy after actuator consumption. | A tracker that captures more irradiance but consumes more actuator energy may not be worth it; the net metric answers the engineering question. | Proposed |
 | 2026-11-09 | Preliminary gear ratios: 100:1 azimuth, 150:1 elevation. | The G2 static sizing gives a required output torque of 11.4 N·m and 17.1 N·m. Both ratios keep the motor current below 3.3 A against a 5 A limit and give a torque margin of about 1.54. | Accepted (preliminary) |
-| 2026-11-09 | Preliminary motor: 24 V brushed DC, `K_t = 0.05 N·m/A`, `R = 1.2 Ω`. | Representative parameters for the simulation; the final motor is confirmed at Gate G3. | Accepted (preliminary) |
-| 2026-11-09 | Elevation holding: worm gear or brake to be decided at G3. | The holding current at tilt 0° is 1.12 A (1.5 W); a self-locking gear or brake can avoid the holding energy. | Open |
+| 2026-11-09 | Preliminary motor: 24 V brushed DC, `K_t = 0.05 N·m/A`, `R = 1.2 Ω`. | Representative parameters for the simulation; the final motor is confirmed at Gate G3. | Superseded 2026-12-24 |
+| 2026-11-09 | Elevation holding: worm gear or brake to be decided at G3. | The holding current at tilt 0° is 1.12 A (1.5 W); a self-locking gear or brake can avoid the holding energy. With the datasheet motor of 2026-12-24 it is 1.86 A (1.0 W). | Open |
+| 2026-12-24 | Motor: maxon RE 40 148867 on both axes, 6 A current limit. | Real datasheet values (0.299 Ω, 0.0824 mH, 30.2 mN·m/A, 142 g·cm², 137 mA no-load). maxon marks the part not recommended for new designs, and the static torque margin is only about 1.11. Holding current at tilt 0° becomes 1.86 A (1.0 W). Plant `Ki` reduced from 0.3 to 0.2 to keep overshoot below 10 %. | Accepted (author review pending) |
+| 2026-12-24 | Multibody tilt: PID, 500:1 ideal gearbox and gravity feedforward. | The example panel needs up to 56 N·m against gravity; 150:1 was not enough. | Accepted (author review pending) |
+| 2026-12-24 | North reference in the multibody model: world X east, Y north, Z up. | The MathWorks example defines no north; the panel azimuth is measured against this frame. | Accepted (field calibration needed on hardware) |
 | 2026-11-11 | Axis plants built from Simscape primitives, not Simscape Multibody. | Every equation and parameter stays visible and auditable; Multibody would add a product dependency and a large rigid-body model for a two-degree-of-freedom problem. | Accepted |
 | 2026-11-11 | Two models: reduced-order baseline for the 24 h study, Simscape plant for control validation. | A 10 ms step over 24 h needs 8.6 million fixed steps, which is not affordable on the project hardware. The plant model is used for short-horizon control and actuator validation. | Accepted |
 | 2026-11-11 | 10 ms control step with Simscape local solvers in the plant model. | Local solvers let a fixed-step parent model host the physical networks; the 10 ms rate matches the documented loop bandwidth. | Accepted |
@@ -466,13 +482,13 @@ dynamic model at Gate G3 confirms them. The full calculation is in
 | Panel inertia about tilt axis | 3.5 kg·m² | Includes frame and hardware |
 | Panel inertia about azimuth axis | 8.0 kg·m² | Includes frame and hardware |
 | Motor rated voltage | 24 V | Both axes |
-| Motor armature resistance | 1.2 Ω | Preliminary motor |
-| Motor torque constant | 0.05 N·m/A | Preliminary motor |
-| Motor back-EMF constant | 0.05 V·s/rad | Preliminary motor |
-| Motor current limit | 5 A | Driver limit |
+| Motor armature resistance | 0.299 Ω | maxon RE 40 148867 |
+| Motor torque constant | 0.0302 N·m/A | maxon RE 40 148867 |
+| Motor back-EMF constant | 0.0301 V·s/rad | from 317 rpm/V |
+| Motor current limit | 6 A | Motor nominal current |
 | Controller sample time | 0.01 s | Plant model; the reduced-order baseline uses 1 s |
 | Controller voltage rate limit | 2400 V/s | Plant model only |
-| Plant PID gains `Kp`/`Ki`/`Kd` | 1.2 / 0.3 / 0.2 | Simscape plant, per axis |
+| Plant PID gains `Kp`/`Ki`/`Kd` | 1.2 / 0.2 / 0.2 | Simscape plant, per axis |
 | Derivative filter | 20 rad/s | Simscape plant, per axis |
 | Mean wind torque (simulation) | 2.0 N·m | 20 % of the 10 N·m sizing allowance |
 | Energy sample time | 1 s | Preliminary |
@@ -486,9 +502,9 @@ The sizing results are:
 |---|---:|---:|
 | Required output torque | 11.40 N·m | 17.06 N·m |
 | Motor torque | 0.163 N·m | 0.162 N·m |
-| Motor current | 3.26 A | 3.25 A |
-| Torque margin | 1.54 | 1.54 |
-| Speed margin | 137.5 | 91.7 |
+| Motor current | 5.39 A | 5.38 A |
+| Torque margin | 1.11 | 1.12 |
+| Speed margin | 228.2 | 152.2 |
 
 The values are recorded in `src/initialization/project_config.m` and in
 `docs/design/G2_DESIGN_CALCULATIONS.md`.
@@ -504,7 +520,7 @@ The values are recorded in `src/initialization/project_config.m` and in
 - [x] Select the preliminary motors and gear ratios for both axes.
 - [ ] Confirm the motor and gearbox selection with the dynamic model at Gate G3.
 - [x] Define the exact PID step-response targets after the plant model exists.
-  Overshoot ≤ 10 %, settling ≤ 20 s, steady-state error ≤ 0.2°, peak current
+  Overshoot ≤ 10 %, settling ≤ 15 s, steady-state error ≤ 0.2°, peak current
   ≤ 1.02 × current limit, tracking RMSE ≤ 0.5°, tracking max error ≤ 2.0°.
 - [x] Define the stow position and the mechanical limits.
 - [x] Select the clear-sky irradiance model.
