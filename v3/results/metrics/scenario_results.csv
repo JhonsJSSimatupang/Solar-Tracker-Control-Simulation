@@ -1,0 +1,8 @@
+ScenarioId,Scenario,Detail,Criterion,Pass
+SC-01,Clear sky,"Day RMSE 0.009/0.020 deg, net gain +31.4%","RMSE <= 0.5 deg, net gain > 20%",1
+SC-02,Partly cloudy,"CLOUD_HOLD 20 samples, DAY_TRACK 118 samples, limits OK","Clean cloud transitions, no solver errors",1
+SC-03,Rain / heavy cloud,"Day CLOUD_HOLD 100%, motors enabled 0%, LDR active 0","Holds position, no hunting, LDR fallback",1
+SC-04,Sunrise and sunset,"Sunrise transitions 1, sunset transitions 1, limits OK","1 transition each (no chattering), limits OK",1
+SC-05,Night stow,"Max |az err| 0.000 deg, max |tilt| 0.000 deg, motors enabled 0","Parked at stow, motors disabled",1
+SC-06,High wind,"WIND_STOW engaged 1, hysteresis held 1, resumed 1","Flattens to stow >= 15 m/s, hysteresis <= 12 m/s",1
+SC-07,Motor / sensor fault,"LDR fallback 1, stall STALL_AZIMUTH -> FAULT_SAFE latch/reset 1","LDR fallback + critical fault latches FAULT_SAFE",1

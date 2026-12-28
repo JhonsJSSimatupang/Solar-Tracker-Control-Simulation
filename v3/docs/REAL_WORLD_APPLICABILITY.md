@@ -14,9 +14,9 @@ The March figure used in the headline results is the lowest of these three days.
 
 | Full year, every day clear | Value |
 |---|---:|
-| Extra net energy | about 235 kWh |
-| Gain over fixed | about 37 % |
-| Value at Rp1,444.70/kWh | about Rp339,000 per year, Rp3.4 million over 10 years |
+| Extra net energy | about 230 kWh |
+| Gain over fixed | about 36 % |
+| Value at Rp1,444.70/kWh | about Rp333,000 per year, Rp3.3 million over 10 years |
 
 Reproduce with:
 
@@ -33,7 +33,7 @@ The tracker works technically; the limit is that one small panel produces little
 
 | Option | Estimated yearly value (clear sky) | Condition |
 |---|---:|---|
-| One drive moves 4 panels | about Rp1.4 million | Structure, wind load, motors and gears must be resized; tracker energy rises |
+| One drive moves 4 panels | about Rp1.3 million | Structure, wind load, motors and gears must be resized; tracker energy rises |
 | 22 % panel instead of 18 % | about Rp400,000 | A fixed panel also benefits from a better module |
 | Use where grid power is costly or unavailable | Depends on local energy cost | Needs a site study |
 | Self-locking gear or brake to stop night holding | at most about Rp20,000 more | Lower gear efficiency must be checked |

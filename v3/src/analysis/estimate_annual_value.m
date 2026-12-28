@@ -6,6 +6,8 @@ function summary = estimate_annual_value(tariffRpPerKWh)
 %   upper bound: every day is treated as clear.
 
 
+% AI-assisted: drafted with Claude.
+
 arguments
     tariffRpPerKWh (1, 1) double {mustBePositive} = 1444.70
 end
